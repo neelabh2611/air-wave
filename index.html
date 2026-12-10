@@ -1,0 +1,3537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AirWave Collab — Multiplayer Jelly Air Sequencer</title>
+  <meta name="description" content="Draw music in the air. AirWave Collab is a hand-tracked, multiplayer air sequencer that runs in your browser." />
+  <meta name="theme-color" content="#06080f" />
+  <meta name="color-scheme" content="dark" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AirWave Collab — Multiplayer Jelly Air Sequencer" />
+  <meta property="og:description" content="Draw music in the air with your webcam. Jam with friends in a shared room." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2306080f'/><path d='M8 32h6l5-14 6 28 6-20 5 12 4-6h12' fill='none' stroke='%2300f5ff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- MediaPipe Hands & PeerJS via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-deep: #06080f;
+      --glass-bg: rgba(9, 13, 24, 0.74);
+      --glass-bg-strong: rgba(10, 14, 26, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+      --text-primary: #f5f7ff;
+      --text-secondary: #a9b6d6;
+      --text-muted: #7886a8;
+      --playhead-pink: #ff2e93;
+
+      --inst-cyan: #00f5ff;
+      --inst-lime: #a3ff12;
+      --inst-amber: #ffb000;
+      --inst-violet: #c06bff;
+
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #webcamVideo {
+      display: none;
+    }
+
+    #stageCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: crosshair;
+      z-index: 1;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(175%);
+      -webkit-backdrop-filter: blur(22px) saturate(175%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 14px 40px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 var(--glass-highlight);
+    }
+
+    .svg-icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* =========================================================
+       TOP 3-ZONE SPATIAL HUD
+       ========================================================= */
+    .top-hud {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hud-zone {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px 6px 11px;
+      border-radius: 999px;
+      height: 38px;
+    }
+
+    .brand-orb {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--inst-cyan), var(--playhead-pink));
+      box-shadow: 0 0 12px var(--inst-cyan);
+      animation: pulseOrb 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 0.86rem;
+      letter-spacing: -0.02em;
+    }
+
+    .tracking-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.69rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.2s ease;
+    }
+
+    .tracking-chip.pinching {
+      background: rgba(163, 255, 18, 0.2);
+      border-color: rgba(163, 255, 18, 0.55);
+      color: #dcff9e;
+    }
+
+    .tracking-chip.hand-ok {
+      background: rgba(0, 245, 255, 0.16);
+      border-color: rgba(0, 245, 255, 0.45);
+      color: #b8fbff;
+    }
+
+    .room-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px 4px 12px;
+      border-radius: 999px;
+      height: 38px;
+    }
+
+    .room-badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding-right: 2px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .status-dot.host { background: var(--inst-lime); box-shadow: 0 0 8px var(--inst-lime); }
+    .status-dot.peer { background: var(--inst-cyan); box-shadow: 0 0 8px var(--inst-cyan); }
+    .status-dot.connecting { background: var(--inst-amber); animation: pulseOrb 1s infinite; }
+
+    .collab-avatars {
+      display: flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      gap: 7px;
+      height: 38px;
+    }
+
+    .avatar-stack {
+      display: flex;
+      align-items: center;
+    }
+
+    .avatar-chip {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #06080f;
+      border: 2px solid #0b1020;
+      margin-left: -6px;
+    }
+    .avatar-chip:first-child { margin-left: 0; }
+
+    .collab-count {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s var(--ease-spring);
+      white-space: nowrap;
+      height: 30px;
+    }
+
+    .btn-hud {
+      height: 38px;
+      padding: 0 13px;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .btn:active { transform: translateY(0) scale(0.98); }
+
+    .btn.primary {
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.24), rgba(192, 107, 255, 0.24));
+      border-color: rgba(0, 245, 255, 0.45);
+    }
+    .btn.primary:hover {
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.36), rgba(192, 107, 255, 0.36));
+    }
+
+    .btn.active-cam {
+      background: rgba(163, 255, 18, 0.2);
+      border-color: rgba(163, 255, 18, 0.55);
+      color: #e4ffb8;
+      box-shadow: 0 0 16px rgba(163, 255, 18, 0.2);
+    }
+
+    .btn.active-mouse {
+      background: rgba(0, 245, 255, 0.18);
+      border-color: rgba(0, 245, 255, 0.5);
+      color: #c2fcff;
+    }
+
+    .btn.active-mixer {
+      background: rgba(192, 107, 255, 0.26);
+      border-color: rgba(192, 107, 255, 0.65);
+      color: #f0d7ff;
+      box-shadow: 0 0 18px rgba(192, 107, 255, 0.28);
+    }
+
+    .btn.danger:hover {
+      background: rgba(255, 59, 92, 0.24);
+      border-color: rgba(255, 59, 92, 0.55);
+      color: #ffb8c6;
+    }
+
+    .btn.muted {
+      background: rgba(255, 59, 92, 0.2);
+      border-color: rgba(255, 59, 92, 0.5);
+      color: #ffa6b7;
+    }
+
+    .spectrum-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 13px;
+      width: 18px;
+    }
+    .spec-bar {
+      flex: 1;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--inst-cyan);
+      transition: height 0.06s linear;
+    }
+    .btn.muted .spec-bar {
+      background: #ff5c7a;
+      height: 2px !important;
+    }
+
+    /* =========================================================
+       BOTTOM CONTROL ISLAND
+       ========================================================= */
+    .bottom-dock-wrap {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 25;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .bottom-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 20px;
+      max-width: 100%;
+    }
+
+    .dock-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 4px;
+      border-radius: 999px;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.13);
+      margin: 0 2px;
+    }
+
+    .inst-pill {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s var(--ease-spring);
+      height: 28px;
+    }
+
+    .inst-pill:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .inst-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      transition: transform 0.18s var(--ease-spring);
+    }
+
+    .inst-pill[data-inst="pad"] .inst-dot { background: var(--inst-cyan); box-shadow: 0 0 8px var(--inst-cyan); }
+    .inst-pill[data-inst="pluck"] .inst-dot { background: var(--inst-lime); box-shadow: 0 0 8px var(--inst-lime); }
+    .inst-pill[data-inst="bass"] .inst-dot { background: var(--inst-amber); box-shadow: 0 0 8px var(--inst-amber); }
+    .inst-pill[data-inst="bell"] .inst-dot { background: var(--inst-violet); box-shadow: 0 0 8px var(--inst-violet); }
+
+    .inst-pill.selected {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.13);
+    }
+    .inst-pill.selected .inst-dot { transform: scale(1.2); }
+    .inst-pill[data-inst="pad"].selected { border-color: rgba(0, 245, 255, 0.65); box-shadow: 0 0 14px rgba(0, 245, 255, 0.25); }
+    .inst-pill[data-inst="pluck"].selected { border-color: rgba(163, 255, 18, 0.65); box-shadow: 0 0 14px rgba(163, 255, 18, 0.25); }
+    .inst-pill[data-inst="bass"].selected { border-color: rgba(255, 176, 0, 0.65); box-shadow: 0 0 14px rgba(255, 176, 0, 0.25); }
+    .inst-pill[data-inst="bell"].selected { border-color: rgba(192, 107, 255, 0.65); box-shadow: 0 0 14px rgba(192, 107, 255, 0.25); }
+
+    .kbd-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .bpm-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 11px;
+      height: 36px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .bpm-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      min-width: 58px;
+    }
+    .bpm-label strong { color: var(--text-primary); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 86px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--playhead-pink);
+      box-shadow: 0 0 10px var(--playhead-pink);
+      cursor: pointer;
+      border: 2px solid #fff;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--playhead-pink);
+      box-shadow: 0 0 10px var(--playhead-pink);
+      cursor: pointer;
+      border: 2px solid #fff;
+    }
+
+    /* =========================================================
+       STUDIO MIXER & TUNING DRAWER
+       ========================================================= */
+    .mixer-drawer {
+      position: fixed;
+      bottom: 82px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px) scale(0.98);
+      width: min(790px, calc(100vw - 28px));
+      max-height: calc(100vh - 166px);
+      overflow-y: auto;
+      z-index: 30;
+      border-radius: 22px;
+      padding: 18px 20px;
+      background: var(--glass-bg-strong);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.28s var(--ease-spring);
+    }
+
+    .mixer-drawer.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .mixer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mixer-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mixer-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mixer-key-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(0, 245, 255, 0.14);
+      border: 1px solid rgba(0, 245, 255, 0.35);
+      color: #b0fbff;
+    }
+
+    .mixer-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn-xs {
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      height: 26px;
+    }
+
+    .mixer-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 1.42fr 1fr;
+      gap: 12px;
+    }
+
+    .mixer-section {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .section-heading {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.64rem;
+      color: var(--inst-cyan);
+      opacity: 0.85;
+    }
+
+    .tune-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .tune-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .tune-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .select-input {
+      width: 100%;
+      background: rgba(7, 10, 19, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 7px 10px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+    .select-input:focus { border-color: var(--inst-cyan); }
+
+    .mixer-slider { width: 100% !important; }
+
+    .ref-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .chip-btn {
+      flex: 1;
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .chip-btn.active {
+      background: rgba(0, 245, 255, 0.18);
+      border-color: rgba(0, 245, 255, 0.55);
+      color: #d6feff;
+    }
+
+    .channels-wrap {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      height: 100%;
+    }
+
+    .channel-strip {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 9px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ch-name {
+      font-size: 0.71rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ch-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .ch-fader-box {
+      height: 98px;
+      width: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .ch-fader-rail {
+      position: absolute;
+      width: 6px;
+      height: 84px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .ch-fader-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 71%;
+      border-radius: 999px;
+      opacity: 0.85;
+      transition: height 0.04s linear;
+    }
+
+    input[type="range"].vertical-fader {
+      width: 86px;
+      background: transparent;
+      transform: rotate(-90deg);
+      transform-origin: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    input[type="range"].vertical-fader::-webkit-slider-thumb {
+      width: 15px;
+      height: 11px;
+      border-radius: 4px;
+      background: #f5f7ff;
+      border: 1px solid rgba(0, 0, 0, 0.5);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    input[type="range"].vertical-fader::-moz-range-thumb {
+      width: 15px;
+      height: 11px;
+      border-radius: 4px;
+      background: #f5f7ff;
+      border: 1px solid rgba(0, 0, 0, 0.5);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    input[type="range"].vertical-fader::-moz-range-track {
+      background: transparent;
+    }
+
+    .ch-db {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      color: var(--text-secondary);
+    }
+
+    .ch-btns {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .ms-btn {
+      width: 24px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.67rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ms-btn.mute-on {
+      background: rgba(255, 59, 92, 0.34);
+      border-color: #ff3b5c;
+      color: #ffd6de;
+      box-shadow: 0 0 10px rgba(255, 59, 92, 0.35);
+    }
+    .ms-btn.solo-on {
+      background: rgba(255, 176, 0, 0.32);
+      border-color: #ffb000;
+      color: #ffebbe;
+      box-shadow: 0 0 10px rgba(255, 176, 0, 0.35);
+    }
+
+    .hint-banner {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      color: var(--text-primary);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .hint-banner.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-6px);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 6, 12, 0.72);
+      backdrop-filter: blur(10px);
+      display: none;
+      place-items: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: grid; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      border-radius: 22px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-title { font-size: 1.08rem; font-weight: 700; }
+    .modal-desc { font-size: 0.83rem; color: var(--text-secondary); line-height: 1.45; }
+
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-group label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .text-input {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .text-input:focus { border-color: var(--inst-cyan); }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .toast-stack {
+      position: fixed;
+      top: 66px;
+      right: 16px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: 320px;
+    }
+
+    .toast {
+      padding: 9px 14px;
+      border-radius: 14px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      animation: toastIn 0.25s var(--ease-spring) forwards;
+    }
+
+    .toast-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .toast.info .toast-dot { background: var(--inst-cyan); box-shadow: 0 0 8px var(--inst-cyan); }
+    .toast.success .toast-dot { background: var(--inst-lime); box-shadow: 0 0 8px var(--inst-lime); }
+    .toast.warn .toast-dot { background: var(--inst-amber); box-shadow: 0 0 8px var(--inst-amber); }
+    .toast.error .toast-dot { background: #ff3b5c; box-shadow: 0 0 8px #ff3b5c; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 860px) {
+      .top-hud {
+        flex-direction: column;
+        align-items: stretch;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+      }
+      .hud-zone { justify-content: space-between; }
+      .dock-divider, .kbd-tag { display: none; }
+      .bottom-dock {
+        padding: 8px 10px;
+        gap: 6px;
+        border-radius: 18px;
+      }
+      .inst-pill span.inst-name { display: none; }
+      .inst-pill { padding: 6px 10px; }
+      .hint-banner { display: none; }
+      .mixer-grid { grid-template-columns: 1fr; }
+      .mixer-drawer { bottom: 118px; }
+    }
+  </style>
+</head>
+<body>
+
+  <video id="webcamVideo" playsinline muted autoplay></video>
+  <canvas id="stageCanvas"></canvas>
+
+  <!-- Top 3-Zone Spatial HUD -->
+  <header class="top-hud">
+    <div class="hud-zone">
+      <div class="brand-pill glass">
+        <span class="brand-orb"></span>
+        <span class="brand-title">AirWave Collab</span>
+        <span id="trackingChip" class="tracking-chip">Mouse / Touch</span>
+      </div>
+    </div>
+
+    <div class="hud-zone">
+      <div class="room-bar glass">
+        <div class="room-badge">
+          <span id="roomStatusDot" class="status-dot"></span>
+          <span id="roomCodeLabel">SOLO</span>
+        </div>
+        <button id="createRoomBtn" class="btn primary" title="Host a multiplayer room">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Create Room</span>
+        </button>
+        <button id="joinRoomBtn" class="btn" title="Join an existing room">Join</button>
+        <button id="copyInviteBtn" class="btn" style="display:none;" title="Copy shareable invite link">
+          <svg class="svg-icon" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Invite</span>
+        </button>
+        <button id="leaveRoomBtn" class="btn danger" style="display:none;" title="Disconnect from room">Leave</button>
+      </div>
+    </div>
+
+    <div class="hud-zone">
+      <div class="collab-avatars glass" id="collabPanel" title="Active collaborators">
+        <div class="avatar-stack" id="avatarStack"></div>
+        <span class="collab-count" id="collabCount">1 active</span>
+      </div>
+
+      <button id="audioToggleBtn" class="btn btn-hud glass" title="Toggle Web Audio (Space)">
+        <span class="spectrum-bars" id="audioSpectrum">
+          <span class="spec-bar"></span>
+          <span class="spec-bar"></span>
+          <span class="spec-bar"></span>
+          <span class="spec-bar"></span>
+          <span class="spec-bar"></span>
+        </span>
+        <span id="audioLabel">Audio Ready</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="hintBanner" class="hint-banner glass">
+    <span>Pinch thumb &amp; index in air — or drag with mouse/touch — to paint bouncy jelly melodies</span>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+
+  <!-- Studio Mixer & Harmonic Tuning Drawer -->
+  <section id="mixerDrawer" class="mixer-drawer glass" aria-label="Studio Mixer and Musical Tuning">
+    <div class="mixer-header">
+      <div class="mixer-title-wrap">
+        <span class="mixer-title">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+          Studio Mixer &amp; Harmonic Tuning
+        </span>
+        <span id="activeTuningBadge" class="mixer-key-pill">C Maj Pentatonic · A=440Hz</span>
+      </div>
+      <div class="mixer-header-actions">
+        <button id="resetMixerBtn" class="btn btn-xs" title="Reset mixer & tuning to defaults">Reset</button>
+        <button id="closeMixerBtn" class="btn btn-xs" title="Close mixer (M)">Done</button>
+      </div>
+    </div>
+
+    <div class="mixer-grid">
+      <div class="mixer-section">
+        <div class="section-heading">
+          <span>Harmonic Tuning</span>
+          <span class="section-tag">SYNCED</span>
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top">
+            <label for="scaleSelect">Scale</label>
+          </div>
+          <select id="scaleSelect" class="select-input">
+            <option value="pent_maj">Major Pentatonic</option>
+            <option value="pent_min">Minor Pentatonic</option>
+            <option value="lydian">Lydian (Dreamy)</option>
+            <option value="dorian">Dorian (Groove)</option>
+            <option value="major">Major (Diatonic)</option>
+          </select>
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top">
+            <span>Key Transpose</span>
+            <span id="transposeValue" class="tune-val">C (0 st)</span>
+          </div>
+          <input id="transposeSlider" class="mixer-slider" type="range" min="-12" max="12" step="1" value="0" />
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top">
+            <span>Fine Pitch</span>
+            <span id="fineTuneValue" class="tune-val">0 ct (440.0 Hz)</span>
+          </div>
+          <input id="fineTuneSlider" class="mixer-slider" type="range" min="-50" max="50" step="1" value="0" />
+          <div class="ref-toggle-row">
+            <button id="ref440Btn" class="chip-btn active">A = 440Hz</button>
+            <button id="ref432Btn" class="chip-btn">A = 432Hz</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mixer-section">
+        <div class="section-heading">
+          <span>Channels</span>
+          <span class="section-tag">LOCAL MIX</span>
+        </div>
+
+        <div class="channels-wrap">
+          <div class="channel-strip" data-ch="pad">
+            <div class="ch-name"><span class="ch-dot" style="background:var(--inst-cyan);"></span>Pad</div>
+            <div class="ch-fader-box">
+              <div class="ch-fader-rail"><div class="ch-fader-fill" data-fill="pad" style="background:var(--inst-cyan); height:71%;"></div></div>
+              <input class="vertical-fader ch-vol" data-inst="pad" type="range" min="0" max="120" value="85" />
+            </div>
+            <div class="ch-db" data-vol-label="pad">85%</div>
+            <div class="ch-btns">
+              <button class="ms-btn ch-mute" data-inst="pad" title="Mute Warm Pad">M</button>
+              <button class="ms-btn ch-solo" data-inst="pad" title="Solo Warm Pad">S</button>
+            </div>
+          </div>
+
+          <div class="channel-strip" data-ch="pluck">
+            <div class="ch-name"><span class="ch-dot" style="background:var(--inst-lime);"></span>Pluck</div>
+            <div class="ch-fader-box">
+              <div class="ch-fader-rail"><div class="ch-fader-fill" data-fill="pluck" style="background:var(--inst-lime); height:71%;"></div></div>
+              <input class="vertical-fader ch-vol" data-inst="pluck" type="range" min="0" max="120" value="85" />
+            </div>
+            <div class="ch-db" data-vol-label="pluck">85%</div>
+            <div class="ch-btns">
+              <button class="ms-btn ch-mute" data-inst="pluck" title="Mute Pluck">M</button>
+              <button class="ms-btn ch-solo" data-inst="pluck" title="Solo Pluck">S</button>
+            </div>
+          </div>
+
+          <div class="channel-strip" data-ch="bass">
+            <div class="ch-name"><span class="ch-dot" style="background:var(--inst-amber);"></span>Bass</div>
+            <div class="ch-fader-box">
+              <div class="ch-fader-rail"><div class="ch-fader-fill" data-fill="bass" style="background:var(--inst-amber); height:75%;"></div></div>
+              <input class="vertical-fader ch-vol" data-inst="bass" type="range" min="0" max="120" value="90" />
+            </div>
+            <div class="ch-db" data-vol-label="bass">90%</div>
+            <div class="ch-btns">
+              <button class="ms-btn ch-mute" data-inst="bass" title="Mute Deep Bass">M</button>
+              <button class="ms-btn ch-solo" data-inst="bass" title="Solo Deep Bass">S</button>
+            </div>
+          </div>
+
+          <div class="channel-strip" data-ch="bell">
+            <div class="ch-name"><span class="ch-dot" style="background:var(--inst-violet);"></span>Bell</div>
+            <div class="ch-fader-box">
+              <div class="ch-fader-rail"><div class="ch-fader-fill" data-fill="bell" style="background:var(--inst-violet); height:71%;"></div></div>
+              <input class="vertical-fader ch-vol" data-inst="bell" type="range" min="0" max="120" value="85" />
+            </div>
+            <div class="ch-db" data-vol-label="bell">85%</div>
+            <div class="ch-btns">
+              <button class="ms-btn ch-mute" data-inst="bell" title="Mute Crystal Bell">M</button>
+              <button class="ms-btn ch-solo" data-inst="bell" title="Solo Crystal Bell">S</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mixer-section">
+        <div class="section-heading">
+          <span>Space &amp; Master</span>
+          <span class="section-tag">FX BUS</span>
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top">
+            <span>Reverb Space</span>
+            <span id="reverbVal" class="tune-val">28%</span>
+          </div>
+          <input id="reverbSlider" class="mixer-slider" type="range" min="0" max="100" value="28" />
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top">
+            <span>Echo Delay (Sync)</span>
+            <span id="delayVal" class="tune-val">18%</span>
+          </div>
+          <input id="delaySlider" class="mixer-slider" type="range" min="0" max="80" value="18" />
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top">
+            <span>Master Filter</span>
+            <span id="filterVal" class="tune-val">14.0 kHz</span>
+          </div>
+          <input id="filterSlider" class="mixer-slider" type="range" min="400" max="16000" step="50" value="14000" />
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top">
+            <span>Master Output</span>
+            <span id="masterVolVal" class="tune-val">80%</span>
+          </div>
+          <input id="masterVolSlider" class="mixer-slider" type="range" min="0" max="120" value="80" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom Segmented Control Island -->
+  <div class="bottom-dock-wrap">
+    <footer class="bottom-dock glass">
+      <div class="dock-cluster">
+        <button id="cameraBtn" class="btn" title="Toggle Camera Hand Tracking">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          <span id="cameraBtnText">Start Camera</span>
+        </button>
+
+        <button id="mouseModeBtn" class="btn active-mouse" title="Toggle mouse/touch drawing">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+          <span id="mouseBtnText">Mouse Draw</span>
+        </button>
+      </div>
+
+      <div class="dock-cluster" id="instrumentSelector">
+        <button class="inst-pill selected" data-inst="pad" title="Warm Pad (Key 1)">
+          <span class="inst-dot"></span>
+          <span class="inst-name">Pad</span>
+          <span class="kbd-tag">1</span>
+        </button>
+        <button class="inst-pill" data-inst="pluck" title="Pluck Synth (Key 2)">
+          <span class="inst-dot"></span>
+          <span class="inst-name">Pluck</span>
+          <span class="kbd-tag">2</span>
+        </button>
+        <button class="inst-pill" data-inst="bass" title="Deep Bass (Key 3)">
+          <span class="inst-dot"></span>
+          <span class="inst-name">Bass</span>
+          <span class="kbd-tag">3</span>
+        </button>
+        <button class="inst-pill" data-inst="bell" title="Crystal Bell (Key 4)">
+          <span class="inst-dot"></span>
+          <span class="inst-name">Bell</span>
+          <span class="kbd-tag">4</span>
+        </button>
+      </div>
+
+      <div class="bpm-control">
+        <span class="bpm-label"><strong id="bpmValue">110</strong> BPM</span>
+        <input id="bpmSlider" type="range" min="40" max="180" value="110" step="1" />
+      </div>
+
+      <div class="dock-cluster">
+        <button id="mixerToggleBtn" class="btn" title="Open Studio Mixer & Tuning (Key M)">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+          <span>Mixer</span>
+        </button>
+
+        <button id="undoBtn" class="btn" title="Undo your last stroke (Key Z)">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          <span>Undo</span>
+        </button>
+
+        <button id="clearBtn" class="btn danger" title="Clear canvas">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span>Clear</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Join Room Modal -->
+  <div id="joinModal" class="modal-backdrop">
+    <div class="modal-card glass">
+      <div class="modal-title">Join Collab Session</div>
+      <div class="modal-desc">Enter a 5-character room code shared by the host to draw and jam together in real time.</div>
+      <div class="field-group">
+        <label for="displayNameInput">Your Name</label>
+        <input id="displayNameInput" class="text-input" type="text" maxlength="14" placeholder="Nova" />
+      </div>
+      <div class="field-group">
+        <label for="roomCodeInput">Room Code</label>
+        <input id="roomCodeInput" class="text-input" type="text" maxlength="8" placeholder="e.g. K7M9P" style="text-transform: uppercase;" />
+      </div>
+      <div class="modal-actions">
+        <button id="cancelJoinBtn" class="btn">Cancel</button>
+        <button id="confirmJoinBtn" class="btn primary">Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+         1. CONSTANTS, SCALES & INSTRUMENT DEFINITIONS
+         ========================================================= */
+      const PEER_PREFIX = 'airwave-collab-v1-';
+      const BEATS_PER_CYCLE = 8;
+      // Hand tracking stability
+      const PINCH_START_RATIO = 0.42;   // pinch gap / hand size, below this = pinch
+      const PINCH_END_RATIO = 0.62;     // above this = release
+      const PINCH_CONFIRM_FRAMES = 3;   // frames a pinch must hold before it counts
+      const HAND_LOST_GRACE_MS = 220;   // keep the current stroke through short dropouts
+      const HAND_JUMP_DIST = 0.35;      // cursor jumps further than this = hand re-acquired
+      const MIN_POINT_DIST = 0.0055;
+      const STROKE_DEBOUNCE_MS = 190;
+
+      const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+      const SCALES = {
+        pent_maj: { label: 'Maj Pentatonic', midis: [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84] },
+        pent_min: { label: 'Min Pentatonic', midis: [60, 63, 65, 67, 70, 72, 75, 77, 79, 82, 84] },
+        lydian:   { label: 'Lydian',         midis: [60, 62, 64, 66, 67, 69, 71, 72, 74, 76, 78, 79, 81, 83, 84] },
+        dorian:   { label: 'Dorian',         midis: [60, 62, 63, 65, 67, 69, 70, 72, 74, 75, 77, 79, 81, 82, 84] },
+        major:    { label: 'Major',          midis: [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84] }
+      };
+
+      const INSTRUMENTS = {
+        pad:   { label: 'Warm Pad',     color: '#00f5ff', deep: 'rgba(0, 155, 195, 0.72)' },
+        pluck: { label: 'Pluck Synth',  color: '#a3ff12', deep: 'rgba(92, 185, 0, 0.72)' },
+        bass:  { label: 'Deep Bass',    color: '#ffb000', deep: 'rgba(205, 105, 0, 0.72)' },
+        bell:  { label: 'Crystal Bell', color: '#c06bff', deep: 'rgba(130, 50, 215, 0.72)' }
+      };
+
+      const RANDOM_NAMES = ['Drift', 'Echo', 'Nova', 'Pulse', 'Aura', 'Vega', 'Lyra', 'Flux', 'Zephyr', 'Prism'];
+
+      /* =========================================================
+         2. APPLICATION STATE
+         ========================================================= */
+      const localUser = {
+        id: 'local-' + Math.random().toString(36).slice(2, 8),
+        name: RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)],
+        instrument: 'pad',
+        color: INSTRUMENTS.pad.color
+      };
+
+      const state = {
+        bpm: 110,
+        cycleStartMs: Date.now(),
+        clockOffsetMs: 0,
+        playheadX: 0,
+        prevPlayheadX: 0,
+
+        strokes: [],
+        activeLocalStroke: null,
+        remoteActiveStrokes: new Map(),
+
+        ripples: [],
+        rowGlows: new Array(16).fill(0),
+        remoteCursors: new Map(),
+
+        mouseDrawEnabled: true,
+        isPointerDrawing: false,
+
+        cameraRunning: false,
+        cameraLoading: false,
+        handDetected: false,
+        isPinching: false,
+        handLandmarks: null,
+        smoothHandX: 0.5,
+        smoothHandY: 0.5,
+        lastHandSeenAt: 0,
+        pinchOnFrames: 0,
+        pinchOffFrames: 0,
+
+        audioMuted: false,
+        audioUnlocked: false,
+
+        roomMode: 'solo',
+        roomCode: null,
+        peerConnected: false,
+
+        tuning: {
+          scaleKey: 'pent_maj',
+          transpose: 0,
+          fineTuneCents: 0
+        },
+
+        mixer: {
+          masterVolume: 0.80,
+          reverbMix: 0.28,
+          delayMix: 0.18,
+          filterCutoff: 14000,
+          channels: {
+            pad:   { volume: 0.85, muted: false, solo: false },
+            pluck: { volume: 0.85, muted: false, solo: false },
+            bass:  { volume: 0.90, muted: false, solo: false },
+            bell:  { volume: 0.85, muted: false, solo: false }
+          }
+        }
+      };
+
+      /* =========================================================
+         3. DOM REFERENCES & TOAST HELPER
+         ========================================================= */
+      const videoEl = document.getElementById('webcamVideo');
+      const canvas = document.getElementById('stageCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const trackingChip = document.getElementById('trackingChip');
+      const roomStatusDot = document.getElementById('roomStatusDot');
+      const roomCodeLabel = document.getElementById('roomCodeLabel');
+      const createRoomBtn = document.getElementById('createRoomBtn');
+      const joinRoomBtn = document.getElementById('joinRoomBtn');
+      const copyInviteBtn = document.getElementById('copyInviteBtn');
+      const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+      const avatarStack = document.getElementById('avatarStack');
+      const collabCount = document.getElementById('collabCount');
+
+      const audioToggleBtn = document.getElementById('audioToggleBtn');
+      const audioLabel = document.getElementById('audioLabel');
+      const spectrumBars = Array.from(document.querySelectorAll('#audioSpectrum .spec-bar'));
+      const hintBanner = document.getElementById('hintBanner');
+
+      const cameraBtn = document.getElementById('cameraBtn');
+      const cameraBtnText = document.getElementById('cameraBtnText');
+      const mouseModeBtn = document.getElementById('mouseModeBtn');
+      const mouseBtnText = document.getElementById('mouseBtnText');
+      const instrumentSelector = document.getElementById('instrumentSelector');
+      const bpmSlider = document.getElementById('bpmSlider');
+      const bpmValue = document.getElementById('bpmValue');
+      const undoBtn = document.getElementById('undoBtn');
+      const clearBtn = document.getElementById('clearBtn');
+
+      const mixerToggleBtn = document.getElementById('mixerToggleBtn');
+      const mixerDrawer = document.getElementById('mixerDrawer');
+      const closeMixerBtn = document.getElementById('closeMixerBtn');
+      const resetMixerBtn = document.getElementById('resetMixerBtn');
+      const activeTuningBadge = document.getElementById('activeTuningBadge');
+      const scaleSelect = document.getElementById('scaleSelect');
+      const transposeSlider = document.getElementById('transposeSlider');
+      const transposeValue = document.getElementById('transposeValue');
+      const fineTuneSlider = document.getElementById('fineTuneSlider');
+      const fineTuneValue = document.getElementById('fineTuneValue');
+      const ref440Btn = document.getElementById('ref440Btn');
+      const ref432Btn = document.getElementById('ref432Btn');
+      const reverbSlider = document.getElementById('reverbSlider');
+      const reverbVal = document.getElementById('reverbVal');
+      const delaySlider = document.getElementById('delaySlider');
+      const delayVal = document.getElementById('delayVal');
+      const filterSlider = document.getElementById('filterSlider');
+      const filterVal = document.getElementById('filterVal');
+      const masterVolSlider = document.getElementById('masterVolSlider');
+      const masterVolVal = document.getElementById('masterVolVal');
+
+      const joinModal = document.getElementById('joinModal');
+      const displayNameInput = document.getElementById('displayNameInput');
+      const roomCodeInput = document.getElementById('roomCodeInput');
+      const cancelJoinBtn = document.getElementById('cancelJoinBtn');
+      const confirmJoinBtn = document.getElementById('confirmJoinBtn');
+      const toastStack = document.getElementById('toastStack');
+
+      function showToast(message, type = 'info', duration = 3200) {
+        const toast = document.createElement('div');
+        toast.className = `toast glass ${type}`;
+        toast.innerHTML = `<span class="toast-dot"></span><span>${escapeHtml(message)}</span>`;
+        toastStack.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-6px)';
+          toast.style.transition = 'all 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, duration);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      function updateTrackingChip() {
+        trackingChip.className = 'tracking-chip';
+        if (state.cameraRunning) {
+          if (state.isPinching) {
+            trackingChip.classList.add('pinching');
+            trackingChip.textContent = 'Pinching · Draw';
+          } else if (state.handDetected) {
+            trackingChip.classList.add('hand-ok');
+            trackingChip.textContent = 'Hand Ready';
+          } else {
+            trackingChip.textContent = 'Show Hand';
+          }
+        } else {
+          trackingChip.textContent = state.mouseDrawEnabled ? 'Mouse / Touch' : 'View Only';
+        }
+      }
+
+      /* =========================================================
+         4. TUNING HELPERS & DYNAMIC SCALE GENERATION
+         ========================================================= */
+      function midiToNoteName(midi) {
+        const idx = ((midi % 12) + 12) % 12;
+        const oct = Math.floor(midi / 12) - 1;
+        return NOTE_NAMES[idx] + oct;
+      }
+
+      function midiToFreq(midi, fineCents = 0) {
+        return 440 * Math.pow(2, (midi - 69 + fineCents / 100) / 12);
+      }
+
+      function getCurrentScaleNotes() {
+        const scaleDef = SCALES[state.tuning.scaleKey] || SCALES.pent_maj;
+        const trans = state.tuning.transpose;
+        const cents = state.tuning.fineTuneCents;
+        return scaleDef.midis.map((m) => {
+          const shifted = m + trans;
+          return {
+            midi: shifted,
+            name: midiToNoteName(shifted),
+            freq: midiToFreq(shifted, cents)
+          };
+        });
+      }
+
+      function mapYToNote(normY) {
+        const notes = getCurrentScaleNotes();
+        const clamped = Math.max(0, Math.min(1, (normY - 0.06) / 0.88));
+        const idx = Math.round((1 - clamped) * (notes.length - 1));
+        return { idx, ...notes[idx] };
+      }
+
+      function updateTuningUI() {
+        scaleSelect.value = state.tuning.scaleKey;
+        transposeSlider.value = state.tuning.transpose;
+        fineTuneSlider.value = Math.round(state.tuning.fineTuneCents);
+
+        const rootIdx = ((state.tuning.transpose % 12) + 12) % 12;
+        const rootName = NOTE_NAMES[rootIdx];
+        const sign = state.tuning.transpose > 0 ? '+' : '';
+        transposeValue.textContent = `${rootName} (${sign}${state.tuning.transpose} st)`;
+
+        const a4Hz = (440 * Math.pow(2, state.tuning.fineTuneCents / 1200)).toFixed(1);
+        const cSign = state.tuning.fineTuneCents > 0 ? '+' : '';
+        fineTuneValue.textContent = `${cSign}${Math.round(state.tuning.fineTuneCents)} ct (${a4Hz} Hz)`;
+
+        ref440Btn.classList.toggle('active', Math.abs(state.tuning.fineTuneCents) < 0.5);
+        ref432Btn.classList.toggle('active', Math.abs(state.tuning.fineTuneCents + 31.77) < 1.2);
+
+        const scaleName = (SCALES[state.tuning.scaleKey] || SCALES.pent_maj).label;
+        activeTuningBadge.textContent = `${rootName} ${scaleName} · A=${a4Hz}Hz`;
+      }
+
+      /* =========================================================
+         5. WEB AUDIO SYNTHESIZER, MIXER & SPECTRUM ANALYSER
+         ========================================================= */
+      let audioCtx = null;
+      let masterGain = null;
+      let masterFilter = null;
+      let masterAnalyser = null;
+      let analyserData = null;
+      let reverbSend = null;
+      let delayNode = null;
+      let delaySend = null;
+      let instGains = {};
+
+      function initAudioEngine() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+
+          const limiter = audioCtx.createDynamicsCompressor();
+          limiter.threshold.setValueAtTime(-12, audioCtx.currentTime);
+          limiter.knee.setValueAtTime(10, audioCtx.currentTime);
+          limiter.ratio.setValueAtTime(12, audioCtx.currentTime);
+          limiter.attack.setValueAtTime(0.003, audioCtx.currentTime);
+          limiter.release.setValueAtTime(0.16, audioCtx.currentTime);
+
+          masterAnalyser = audioCtx.createAnalyser();
+          masterAnalyser.fftSize = 64;
+          masterAnalyser.smoothingTimeConstant = 0.72;
+          analyserData = new Uint8Array(masterAnalyser.frequencyBinCount);
+
+          masterFilter = audioCtx.createBiquadFilter();
+          masterFilter.type = 'lowpass';
+          masterFilter.frequency.setValueAtTime(state.mixer.filterCutoff, audioCtx.currentTime);
+          masterFilter.Q.setValueAtTime(0.7, audioCtx.currentTime);
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = state.audioMuted ? 0 : state.mixer.masterVolume;
+
+          const convolver = audioCtx.createConvolver();
+          convolver.buffer = createImpulseResponse(audioCtx, 1.9, 2.5);
+          reverbSend = audioCtx.createGain();
+          reverbSend.gain.value = state.mixer.reverbMix;
+
+          delayNode = audioCtx.createDelay(2.0);
+          delayNode.delayTime.value = computeSyncedDelayTime(state.bpm);
+          const delayFeedback = audioCtx.createGain();
+          delayFeedback.gain.value = 0.34;
+          const delayTone = audioCtx.createBiquadFilter();
+          delayTone.type = 'lowpass';
+          delayTone.frequency.value = 2600;
+          delaySend = audioCtx.createGain();
+          delaySend.gain.value = state.mixer.delayMix;
+
+          ['pad', 'pluck', 'bass', 'bell'].forEach((inst) => {
+            const g = audioCtx.createGain();
+            instGains[inst] = g;
+            g.connect(masterFilter);
+          });
+
+          masterFilter.connect(masterGain);
+          masterGain.connect(limiter);
+
+          masterGain.connect(reverbSend);
+          reverbSend.connect(convolver);
+          convolver.connect(limiter);
+
+          masterGain.connect(delaySend);
+          delaySend.connect(delayNode);
+          delayNode.connect(delayTone);
+          delayTone.connect(delayFeedback);
+          delayFeedback.connect(delayNode);
+          delayTone.connect(limiter);
+
+          limiter.connect(masterAnalyser);
+          masterAnalyser.connect(audioCtx.destination);
+          applyMixerToAudioGraph();
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().then(() => {
+            state.audioUnlocked = true;
+            updateAudioUI();
+          }).catch(() => {});
+        } else {
+          state.audioUnlocked = true;
+          updateAudioUI();
+        }
+      }
+
+      function computeSyncedDelayTime(bpm) {
+        const dotted8th = (60 / bpm) * 0.75;
+        return Math.max(0.12, Math.min(1.5, dotted8th));
+      }
+
+      function applyMixerToAudioGraph() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        if (masterGain) {
+          const targetMaster = state.audioMuted ? 0 : state.mixer.masterVolume;
+          masterGain.gain.setTargetAtTime(targetMaster, now, 0.02);
+        }
+        if (masterFilter) {
+          masterFilter.frequency.setTargetAtTime(state.mixer.filterCutoff, now, 0.03);
+        }
+        if (reverbSend) {
+          reverbSend.gain.setTargetAtTime(state.mixer.reverbMix, now, 0.03);
+        }
+        if (delaySend) {
+          delaySend.gain.setTargetAtTime(state.mixer.delayMix, now, 0.03);
+        }
+        if (delayNode) {
+          delayNode.delayTime.setTargetAtTime(computeSyncedDelayTime(state.bpm), now, 0.05);
+        }
+
+        const anySolo = Object.values(state.mixer.channels).some((ch) => ch.solo);
+        Object.entries(state.mixer.channels).forEach(([inst, ch]) => {
+          const gNode = instGains[inst];
+          if (!gNode) return;
+          const active = !ch.muted && (!anySolo || ch.solo);
+          gNode.gain.setTargetAtTime(active ? ch.volume : 0, now, 0.02);
+        });
+      }
+
+      function updateSpectrumUI() {
+        if (!masterAnalyser || !analyserData || state.audioMuted || !state.audioUnlocked) return;
+        masterAnalyser.getByteFrequencyData(analyserData);
+        const bins = [1, 3, 6, 10, 15];
+        for (let i = 0; i < spectrumBars.length; i++) {
+          const v = analyserData[bins[i]] || 0;
+          const h = 3 + Math.round((v / 255) * 10);
+          spectrumBars[i].style.height = `${h}px`;
+        }
+      }
+
+      function createImpulseResponse(ctxRef, duration, decay) {
+        const rate = ctxRef.sampleRate;
+        const length = Math.floor(rate * duration);
+        const impulse = ctxRef.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+          }
+        }
+        return impulse;
+      }
+
+      function updateAudioUI() {
+        if (state.audioMuted) {
+          audioToggleBtn.classList.add('muted');
+          audioLabel.textContent = 'Muted';
+        } else if (!state.audioUnlocked) {
+          audioToggleBtn.classList.remove('muted');
+          audioLabel.textContent = 'Enable Audio';
+        } else {
+          audioToggleBtn.classList.remove('muted');
+          audioLabel.textContent = 'Audio On';
+        }
+      }
+
+      function triggerSynthNote(instrument, freq) {
+        if (state.audioMuted || !audioCtx || audioCtx.state !== 'running') return;
+        const dest = instGains[instrument] || masterFilter;
+        const now = audioCtx.currentTime;
+
+        if (instrument === 'pad') {
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const env = audioCtx.createGain();
+
+          osc1.type = 'triangle';
+          osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq, now);
+          osc1.detune.setValueAtTime(-8, now);
+          osc2.detune.setValueAtTime(8, now);
+
+          filter.type = 'lowpass';
+          filter.Q.setValueAtTime(1.8, now);
+          filter.frequency.setValueAtTime(320, now);
+          filter.frequency.exponentialRampToValueAtTime(2100, now + 0.14);
+          filter.frequency.exponentialRampToValueAtTime(650, now + 0.85);
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.20, now + 0.08);
+          env.gain.exponentialRampToValueAtTime(0.10, now + 0.35);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+
+          osc1.connect(filter);
+          osc2.connect(filter);
+          filter.connect(env);
+          env.connect(dest);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 1.0);
+          osc2.stop(now + 1.0);
+
+        } else if (instrument === 'pluck') {
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const env = audioCtx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now);
+
+          filter.type = 'lowpass';
+          filter.Q.setValueAtTime(4.8, now);
+          filter.frequency.setValueAtTime(Math.min(6200, freq * 8), now);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(180, freq * 0.8), now + 0.19);
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.24, now + 0.006);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+
+          osc.connect(filter);
+          filter.connect(env);
+          env.connect(dest);
+
+          osc.start(now);
+          osc.stop(now + 0.38);
+
+        } else if (instrument === 'bass') {
+          const bassFreq = freq * 0.25;
+          const subOsc = audioCtx.createOscillator();
+          const triOsc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const env = audioCtx.createGain();
+
+          subOsc.type = 'sine';
+          triOsc.type = 'triangle';
+          subOsc.frequency.setValueAtTime(bassFreq, now);
+          triOsc.frequency.setValueAtTime(bassFreq * 2, now);
+
+          const triGain = audioCtx.createGain();
+          triGain.gain.setValueAtTime(0.42, now);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(620, now);
+          filter.frequency.exponentialRampToValueAtTime(160, now + 0.35);
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.35, now + 0.015);
+          env.gain.exponentialRampToValueAtTime(0.15, now + 0.22);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+
+          subOsc.connect(filter);
+          triOsc.connect(triGain);
+          triGain.connect(filter);
+          filter.connect(env);
+          env.connect(dest);
+
+          subOsc.start(now);
+          triOsc.start(now);
+          subOsc.stop(now + 0.6);
+          triOsc.stop(now + 0.6);
+
+        } else if (instrument === 'bell') {
+          const carrier = audioCtx.createOscillator();
+          const modulator = audioCtx.createOscillator();
+          const modGain = audioCtx.createGain();
+          const env = audioCtx.createGain();
+
+          carrier.type = 'sine';
+          modulator.type = 'sine';
+          carrier.frequency.setValueAtTime(freq, now);
+          modulator.frequency.setValueAtTime(freq * 2.756, now);
+
+          modGain.gain.setValueAtTime(freq * 2.1, now);
+          modGain.gain.exponentialRampToValueAtTime(1.0, now + 0.28);
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.22, now + 0.004);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+
+          modulator.connect(modGain);
+          modGain.connect(carrier.frequency);
+          carrier.connect(env);
+          env.connect(dest);
+
+          carrier.start(now);
+          modulator.start(now);
+          carrier.stop(now + 1.2);
+          modulator.stop(now + 1.2);
+        }
+      }
+
+      /* =========================================================
+         6. CANVAS RESIZING & COORDINATE NORMALIZATION
+         ========================================================= */
+      let canvasWidth = window.innerWidth;
+      let canvasHeight = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasWidth = window.innerWidth;
+        canvasHeight = window.innerHeight;
+        canvas.width = Math.floor(canvasWidth * dpr);
+        canvas.height = Math.floor(canvasHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function mapLandmarkToNormalized(lx, ly) {
+        const vw = videoEl.videoWidth || 1280;
+        const vh = videoEl.videoHeight || 720;
+        const scale = Math.max(canvasWidth / vw, canvasHeight / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        const ox = (canvasWidth - dw) / 2;
+        const oy = (canvasHeight - dh) / 2;
+
+        const px = ox + (1 - lx) * dw;
+        const py = oy + ly * dh;
+
+        return {
+          x: Math.max(0, Math.min(1, px / canvasWidth)),
+          y: Math.max(0, Math.min(1, py / canvasHeight))
+        };
+      }
+
+      /* =========================================================
+         7. JELLY STROKE PHYSICS & MULTIPLAYER STREAMING
+         ========================================================= */
+      let strokeCounter = 0;
+
+      function createJellyPoint(x, y, withInitialWobble = false) {
+        return {
+          x,
+          y,
+          ox: 0,
+          oy: 0,
+          vx: withInitialWobble ? (Math.random() - 0.5) * 0.004 : 0,
+          vy: withInitialWobble ? 0.005 : 0
+        };
+      }
+
+      function impulseJellyStroke(stroke, hitX, hitY) {
+        const pts = stroke.points;
+        if (!pts) return;
+        for (let i = 0; i < pts.length; i++) {
+          const pt = pts[i];
+          if (pt.ox === undefined) { pt.ox = 0; pt.oy = 0; pt.vx = 0; pt.vy = 0; }
+          const dx = pt.x - hitX;
+          const dy = pt.y - hitY;
+          const distSq = dx * dx + dy * dy;
+          const falloff = Math.exp(-distSq / 0.014);
+          if (falloff > 0.02) {
+            pt.vx += (0.007 + (Math.random() - 0.5) * 0.005) * falloff;
+            pt.vy += ((i % 2 === 0 ? 1 : -1) * 0.013 + (Math.random() - 0.5) * 0.004) * falloff;
+          }
+        }
+      }
+
+      function updateJellyPhysics(dtSec) {
+        const step = Math.min(2.0, dtSec * 60);
+        const stiffness = 0.21 * step;
+        const damping = Math.pow(0.87, step);
+
+        for (let i = 0; i < state.strokes.length; i++) {
+          const pts = state.strokes[i].points;
+          for (let j = 0; j < pts.length; j++) {
+            const pt = pts[j];
+            if (pt.ox === undefined) {
+              pt.ox = 0; pt.oy = 0; pt.vx = 0; pt.vy = 0;
+              continue;
+            }
+            if (Math.abs(pt.ox) < 1e-5 && Math.abs(pt.oy) < 1e-5 &&
+                Math.abs(pt.vx) < 1e-5 && Math.abs(pt.vy) < 1e-5) {
+              pt.ox = 0; pt.oy = 0; pt.vx = 0; pt.vy = 0;
+              continue;
+            }
+            pt.vx = (pt.vx - pt.ox * stiffness) * damping;
+            pt.vy = (pt.vy - pt.oy * stiffness) * damping;
+            pt.ox += pt.vx * step;
+            pt.oy += pt.vy * step;
+          }
+        }
+      }
+
+      function migrateLocalOwnerId(newId) {
+        const oldId = localUser.id;
+        localUser.id = newId;
+        state.strokes.forEach((s) => {
+          if (s.ownerId === oldId) s.ownerId = newId;
+        });
+        if (state.activeLocalStroke && state.activeLocalStroke.ownerId === oldId) {
+          state.activeLocalStroke.ownerId = newId;
+        }
+      }
+
+      function startStroke(normX, normY) {
+        const inst = localUser.instrument;
+        const color = INSTRUMENTS[inst].color;
+        const stroke = {
+          id: `${localUser.id}-${++strokeCounter}-${Date.now()}`,
+          ownerId: localUser.id,
+          ownerName: localUser.name,
+          instrument: inst,
+          color,
+          points: [createJellyPoint(normX, normY, true)],
+          createdAt: Date.now(),
+          lastTriggeredAt: 0,
+          lastNoteIdx: -1,
+          flash: 0.45
+        };
+        state.activeLocalStroke = stroke;
+        state.strokes.push(stroke);
+        hintBanner.classList.add('hidden');
+
+        broadcastNet({
+          type: 'stroke_start',
+          stroke: {
+            id: stroke.id,
+            ownerId: stroke.ownerId,
+            ownerName: stroke.ownerName,
+            instrument: stroke.instrument,
+            color: stroke.color,
+            point: { x: normX, y: normY },
+            createdAt: stroke.createdAt
+          }
+        });
+      }
+
+      function addStrokePoint(normX, normY) {
+        const stroke = state.activeLocalStroke;
+        if (!stroke) return;
+        const last = stroke.points[stroke.points.length - 1];
+        const dist = Math.hypot(normX - last.x, normY - last.y);
+        if (dist < MIN_POINT_DIST) return;
+
+        stroke.points.push(createJellyPoint(normX, normY, true));
+
+        broadcastNet({
+          type: 'stroke_point',
+          strokeId: stroke.id,
+          point: { x: normX, y: normY }
+        });
+      }
+
+      function endStroke() {
+        if (!state.activeLocalStroke) return;
+        const finished = state.activeLocalStroke;
+        state.activeLocalStroke = null;
+        broadcastNet({
+          type: 'stroke_end',
+          strokeId: finished.id
+        });
+      }
+
+      function undoMyLastStroke(ownerId = localUser.id, fromNetwork = false) {
+        for (let i = state.strokes.length - 1; i >= 0; i--) {
+          if (state.strokes[i].ownerId === ownerId) {
+            state.strokes.splice(i, 1);
+            break;
+          }
+        }
+        if (!fromNetwork) {
+          broadcastNet({ type: 'undo_stroke', ownerId });
+        }
+      }
+
+      function clearAllStrokes(fromNetwork = false, actorName = localUser.name) {
+        state.strokes = [];
+        state.activeLocalStroke = null;
+        state.remoteActiveStrokes.clear();
+        if (!fromNetwork) {
+          broadcastNet({ type: 'clear_canvas', actorName });
+          showToast('Canvas cleared', 'info', 2000);
+        } else {
+          showToast(`${actorName} cleared the canvas`, 'info', 2400);
+        }
+      }
+
+      /* =========================================================
+         8. MEDIAPIPE HANDS TRACKING ENGINE
+         ========================================================= */
+      let handsInstance = null;
+      let mediaStream = null;
+      let handFrameBusy = false;
+      let cameraLoopId = null;
+
+      async function startCamera(silentFallback = false) {
+        if (state.cameraRunning || state.cameraLoading) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          if (!silentFallback) showToast('Webcam API not available in this browser.', 'error');
+          return;
+        }
+        if (!window.isSecureContext) {
+          if (!silentFallback) showToast('The camera needs a secure page (https). Mouse / Touch Draw still works.', 'warn', 4600);
+          return;
+        }
+        if (typeof window.Hands === 'undefined') {
+          if (!silentFallback) showToast('MediaPipe Hands failed to load. Check internet connection.', 'error');
+          return;
+        }
+
+        state.cameraLoading = true;
+        cameraBtnText.textContent = 'Starting...';
+
+        try {
+          const requestStream = navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          // A missing camera or an ignored prompt must not lock the button on "Starting...".
+          let cameraTimedOut = false;
+          requestStream.then((stream) => {
+            if (cameraTimedOut) stream.getTracks().forEach((t) => t.stop());
+          }).catch(() => {});
+          mediaStream = await Promise.race([
+            requestStream,
+            new Promise((_, reject) => {
+              setTimeout(() => {
+                cameraTimedOut = true;
+                reject(new Error('No answer from the camera'));
+              }, 15000);
+            })
+          ]);
+          videoEl.srcObject = mediaStream;
+          await videoEl.play();
+
+          if (!handsInstance) {
+            handsInstance = new window.Hands({
+              locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/${file}`
+            });
+            handsInstance.setOptions({
+              maxNumHands: 1,
+              modelComplexity: 1,
+              minDetectionConfidence: 0.60,
+              minTrackingConfidence: 0.50
+            });
+            handsInstance.onResults(onHandResults);
+          }
+
+          state.cameraRunning = true;
+          state.cameraLoading = false;
+          cameraBtn.classList.add('active-cam');
+          cameraBtnText.textContent = 'Stop Camera';
+          updateTrackingChip();
+          showToast('Live video & hand tracking active! Pinch thumb + index to draw.', 'success');
+
+          // Only send frames the camera really produced: no duplicate work, steadier frame rate.
+          let lastVideoTime = -1;
+          const pumpFrame = async () => {
+            if (!state.cameraRunning) return;
+            if (videoEl.readyState >= 2 && !handFrameBusy && videoEl.currentTime !== lastVideoTime) {
+              lastVideoTime = videoEl.currentTime;
+              handFrameBusy = true;
+              try {
+                await handsInstance.send({ image: videoEl });
+              } catch (_) {} finally {
+                handFrameBusy = false;
+              }
+            }
+            cameraLoopId = requestAnimationFrame(pumpFrame);
+          };
+          cameraLoopId = requestAnimationFrame(pumpFrame);
+
+        } catch (err) {
+          state.cameraLoading = false;
+          cameraBtnText.textContent = 'Start Camera';
+          updateTrackingChip();
+          const msg = err.name === 'NotAllowedError'
+            ? 'Camera permission denied. Mouse/Touch Draw is active.'
+            : `Camera unavailable (${err.message}). Mouse/Touch Draw is active. Press Start Camera to try again.`;
+          showToast(msg, 'warn', 4200);
+        }
+      }
+
+      function stopCamera() {
+        state.cameraRunning = false;
+        state.handDetected = false;
+        state.handLandmarks = null;
+        resetHandTracking();
+        if (state.isPinching) {
+          state.isPinching = false;
+          endStroke();
+        }
+        if (cameraLoopId) cancelAnimationFrame(cameraLoopId);
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((t) => t.stop());
+          mediaStream = null;
+        }
+        videoEl.srcObject = null;
+        cameraBtn.classList.remove('active-cam');
+        cameraBtnText.textContent = 'Start Camera';
+        updateTrackingChip();
+      }
+
+      let lastCursorBroadcast = 0;
+      function emitCursorMove(x, y, pinching) {
+        const now = performance.now();
+        if (now - lastCursorBroadcast < 32) return;
+        lastCursorBroadcast = now;
+        broadcastNet({
+          type: 'cursor_move',
+          x, y, pinching,
+          name: localUser.name,
+          color: localUser.color,
+          instrument: localUser.instrument
+        });
+      }
+
+      /* --- Filters & pinch stabiliser ---------------------------------
+         Raw landmarks shake. Two fixes:
+         1. A One Euro filter: heavy smoothing when the hand is still,
+            light smoothing when it moves fast, so lines keep up.
+         2. A pinch gate measured against the hand size, held for a few
+            frames, so one bad frame cannot start or stop a stroke.
+         -------------------------------------------------------------- */
+      class LowPassFilter {
+        constructor() { this.y = null; }
+        filter(value, alpha) {
+          this.y = this.y === null ? value : this.y + alpha * (value - this.y);
+          return this.y;
+        }
+        reset() { this.y = null; }
+      }
+
+      class OneEuroFilter {
+        constructor(minCutoff = 1.2, beta = 0.45, dCutoff = 1.0) {
+          this.minCutoff = minCutoff;
+          this.beta = beta;
+          this.dCutoff = dCutoff;
+          this.xFilter = new LowPassFilter();
+          this.dxFilter = new LowPassFilter();
+          this.lastValue = null;
+        }
+        static alphaFor(cutoff, dt) {
+          const tau = 1 / (2 * Math.PI * cutoff);
+          return 1 / (1 + tau / dt);
+        }
+        filter(value, dt) {
+          const dValue = this.lastValue === null ? 0 : (value - this.lastValue) / dt;
+          this.lastValue = value;
+          const edValue = this.dxFilter.filter(dValue, OneEuroFilter.alphaFor(this.dCutoff, dt));
+          const cutoff = this.minCutoff + this.beta * Math.abs(edValue);
+          return this.xFilter.filter(value, OneEuroFilter.alphaFor(cutoff, dt));
+        }
+        reset() {
+          this.xFilter.reset();
+          this.dxFilter.reset();
+          this.lastValue = null;
+        }
+      }
+
+      const handFilterX = new OneEuroFilter(1.2, 0.45);
+      const handFilterY = new OneEuroFilter(1.2, 0.45);
+      const pinchFilter = new LowPassFilter();
+      const handSizeFilter = new LowPassFilter();
+
+      function resetHandTracking() {
+        handFilterX.reset();
+        handFilterY.reset();
+        pinchFilter.reset();
+        handSizeFilter.reset();
+        state.lastHandSeenAt = 0;
+        state.pinchOnFrames = 0;
+        state.pinchOffFrames = 0;
+      }
+
+      function onHandResults(results) {
+        if (!state.cameraRunning) return;
+        const now = performance.now();
+        const landmarks = results.multiHandLandmarks && results.multiHandLandmarks[0];
+
+        if (!landmarks) {
+          // One lost frame is normal. Keep the hand and the stroke for a moment.
+          if (state.handDetected && now - state.lastHandSeenAt < HAND_LOST_GRACE_MS) return;
+          state.handDetected = false;
+          state.handLandmarks = null;
+          state.pinchOnFrames = 0;
+          state.pinchOffFrames = 0;
+          if (state.isPinching) {
+            state.isPinching = false;
+            endStroke();
+          }
+          updateTrackingChip();
+          return;
+        }
+
+        const dt = state.lastHandSeenAt
+          ? Math.min(0.2, Math.max(0.008, (now - state.lastHandSeenAt) / 1000))
+          : 1 / 30;
+        state.lastHandSeenAt = now;
+
+        state.handDetected = true;
+        state.handLandmarks = landmarks;
+
+        const vw = videoEl.videoWidth || 1280;
+        const vh = videoEl.videoHeight || 720;
+        const aspect = vw / vh;
+
+        // Measure in one aspect-corrected space, so the pinch test is not stretched.
+        const thumbTip = landmarks[4];
+        const indexTip = landmarks[8];
+        const wrist = landmarks[0];
+        const middleMcp = landmarks[9];
+
+        const pinchSpan = Math.hypot((thumbTip.x - indexTip.x) * aspect, thumbTip.y - indexTip.y);
+        const handSpan = Math.hypot((wrist.x - middleMcp.x) * aspect, wrist.y - middleMcp.y);
+
+        const smoothPinch = pinchFilter.filter(pinchSpan, 1 - Math.pow(0.55, dt * 60));
+        const smoothHandSpan = handSizeFilter.filter(Math.max(0.03, handSpan), 1 - Math.pow(0.75, dt * 60));
+
+        // The gates follow the hand size, so a close and a far hand feel the same.
+        const startGate = Math.max(0.022, Math.min(0.070, smoothHandSpan * PINCH_START_RATIO));
+        const endGate = startGate * (PINCH_END_RATIO / PINCH_START_RATIO);
+
+        const midRawX = (thumbTip.x + indexTip.x) * 0.5;
+        const midRawY = (thumbTip.y + indexTip.y) * 0.5;
+        const target = mapLandmarkToNormalized(midRawX, midRawY);
+
+        const jump = Math.hypot(target.x - state.smoothHandX, target.y - state.smoothHandY);
+        if (jump > HAND_JUMP_DIST) {
+          // The hand was probably lost and found again. Start the filter again.
+          handFilterX.reset();
+          handFilterY.reset();
+          state.smoothHandX = target.x;
+          state.smoothHandY = target.y;
+        }
+        state.smoothHandX = handFilterX.filter(target.x, dt);
+        state.smoothHandY = handFilterY.filter(target.y, dt);
+
+        // A pinch must hold for PINCH_CONFIRM_FRAMES before it starts or stops.
+        if (!state.isPinching) {
+          state.pinchOnFrames = smoothPinch < startGate ? state.pinchOnFrames + 1 : 0;
+          state.pinchOffFrames = 0;
+          if (state.pinchOnFrames >= PINCH_CONFIRM_FRAMES) {
+            state.isPinching = true;
+            state.pinchOnFrames = 0;
+            initAudioEngine();
+            startStroke(state.smoothHandX, state.smoothHandY);
+          }
+        } else if (smoothPinch > endGate) {
+          // Keep drawing until the release holds, then stop at once. No late points.
+          state.pinchOffFrames += 1;
+          state.pinchOnFrames = 0;
+          addStrokePoint(state.smoothHandX, state.smoothHandY);
+          if (state.pinchOffFrames >= PINCH_CONFIRM_FRAMES) {
+            state.isPinching = false;
+            state.pinchOffFrames = 0;
+            endStroke();
+          }
+        } else {
+          // Fingers still touch: cancel the release and keep the stroke.
+          state.pinchOffFrames = 0;
+          state.pinchOnFrames = 0;
+          addStrokePoint(state.smoothHandX, state.smoothHandY);
+        }
+
+        updateTrackingChip();
+        emitCursorMove(state.smoothHandX, state.smoothHandY, state.isPinching);
+      }
+
+      /* =========================================================
+         9. MOUSE / TOUCH FALLBACK DRAWING MODE
+         ========================================================= */
+      function getPointerNorm(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+          y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        initAudioEngine();
+        if (!state.mouseDrawEnabled) return;
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        canvas.setPointerCapture(e.pointerId);
+        state.isPointerDrawing = true;
+        const pt = getPointerNorm(e);
+        startStroke(pt.x, pt.y);
+        emitCursorMove(pt.x, pt.y, true);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.mouseDrawEnabled) return;
+        const pt = getPointerNorm(e);
+        emitCursorMove(pt.x, pt.y, state.isPointerDrawing);
+        if (!state.isPointerDrawing) return;
+        addStrokePoint(pt.x, pt.y);
+      });
+
+      function stopPointerDraw(e) {
+        if (!state.isPointerDrawing) return;
+        state.isPointerDrawing = false;
+        endStroke();
+        if (e) {
+          const pt = getPointerNorm(e);
+          emitCursorMove(pt.x, pt.y, false);
+        }
+      }
+
+      canvas.addEventListener('pointerup', stopPointerDraw);
+      canvas.addEventListener('pointercancel', stopPointerDraw);
+
+      /* =========================================================
+         10. REAL-TIME SERVERLESS MULTIPLAYER (PEERJS)
+         ========================================================= */
+      let peer = null;
+      const hostConnections = new Map();
+      let clientConnection = null;
+      let clockSyncInterval = null;
+      let bestPingRtt = Infinity;
+
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        return code;
+      }
+
+      function cleanupPeer() {
+        if (clockSyncInterval) {
+          clearInterval(clockSyncInterval);
+          clockSyncInterval = null;
+        }
+        hostConnections.forEach((conn) => { try { conn.close(); } catch (_) {} });
+        hostConnections.clear();
+        if (clientConnection) {
+          try { clientConnection.close(); } catch (_) {}
+          clientConnection = null;
+        }
+        if (peer) {
+          try { peer.destroy(); } catch (_) {}
+          peer = null;
+        }
+        state.remoteCursors.clear();
+        state.roomMode = 'solo';
+        state.roomCode = null;
+        state.peerConnected = false;
+        state.clockOffsetMs = 0;
+        bestPingRtt = Infinity;
+        updateRoomUI();
+      }
+
+      function updateRoomUI() {
+        roomStatusDot.className = 'status-dot';
+        if (state.roomMode === 'solo') {
+          roomCodeLabel.textContent = 'SOLO';
+          createRoomBtn.style.display = '';
+          joinRoomBtn.style.display = '';
+          copyInviteBtn.style.display = 'none';
+          leaveRoomBtn.style.display = 'none';
+        } else if (state.roomMode === 'host') {
+          roomStatusDot.classList.add('host');
+          roomCodeLabel.textContent = `HOST: ${state.roomCode}`;
+          createRoomBtn.style.display = 'none';
+          joinRoomBtn.style.display = 'none';
+          copyInviteBtn.style.display = '';
+          leaveRoomBtn.style.display = '';
+        } else {
+          roomStatusDot.classList.add(state.peerConnected ? 'peer' : 'connecting');
+          roomCodeLabel.textContent = state.peerConnected ? `ROOM: ${state.roomCode}` : `JOINING ${state.roomCode}...`;
+          createRoomBtn.style.display = 'none';
+          joinRoomBtn.style.display = 'none';
+          copyInviteBtn.style.display = '';
+          leaveRoomBtn.style.display = '';
+        }
+        renderCollaboratorAvatars();
+      }
+
+      function renderCollaboratorAvatars() {
+        const list = [{
+          id: localUser.id,
+          name: localUser.name + ' (You)',
+          color: localUser.color
+        }];
+        state.remoteCursors.forEach((c) => {
+          list.push({ id: c.id, name: c.name, color: c.color || '#00f5ff' });
+        });
+
+        avatarStack.innerHTML = '';
+        list.slice(0, 6).forEach((u) => {
+          const chip = document.createElement('div');
+          chip.className = 'avatar-chip';
+          chip.style.background = u.color;
+          chip.title = u.name;
+          chip.textContent = (u.name || '?')[0].toUpperCase();
+          avatarStack.appendChild(chip);
+        });
+        collabCount.textContent = `${list.length} active`;
+      }
+
+      function broadcastNet(payload, excludePeerId = null) {
+        if (state.roomMode === 'solo') return;
+        const msg = { ...payload, senderId: localUser.id };
+        if (state.roomMode === 'host') {
+          hostConnections.forEach((conn, pid) => {
+            if (pid !== excludePeerId && conn.open) conn.send(msg);
+          });
+        } else if (state.roomMode === 'peer' && clientConnection && clientConnection.open) {
+          clientConnection.send(msg);
+        }
+      }
+
+      function createPeerInstance(customId = undefined) {
+        return new window.Peer(customId, {
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+          }
+        });
+      }
+
+      function startHostRoom() {
+        if (typeof window.Peer === 'undefined') {
+          showToast('PeerJS failed to load. Check internet connection.', 'error');
+          return;
+        }
+        cleanupPeer();
+        const code = generateRoomCode();
+        state.roomMode = 'host';
+        state.roomCode = code;
+        updateRoomUI();
+
+        peer = createPeerInstance(PEER_PREFIX + code);
+
+        peer.on('open', (id) => {
+          migrateLocalOwnerId(id);
+          state.peerConnected = true;
+          updateRoomUI();
+          const url = new URL(window.location.href);
+          url.searchParams.set('room', code);
+          window.history.replaceState({}, '', url.toString());
+          showToast(`Room ${code} created! Share invite link with friends.`, 'success');
+
+          clockSyncInterval = setInterval(() => {
+            broadcastNet({
+              type: 'clock_sync',
+              bpm: state.bpm,
+              cycleStartMs: state.cycleStartMs,
+              hostTimeMs: Date.now()
+            });
+          }, 3000);
+        });
+
+        peer.on('connection', (conn) => {
+          conn.on('open', () => {
+            hostConnections.set(conn.peer, conn);
+            conn.send({
+              type: 'init_state',
+              senderId: localUser.id,
+              bpm: state.bpm,
+              tuning: state.tuning,
+              cycleStartMs: state.cycleStartMs,
+              hostTimeMs: Date.now(),
+              strokes: state.strokes.map((s) => ({
+                id: s.id,
+                ownerId: s.ownerId,
+                ownerName: s.ownerName,
+                instrument: s.instrument,
+                color: s.color,
+                points: s.points.map((p) => ({ x: p.x, y: p.y })),
+                createdAt: s.createdAt
+              })),
+              peers: Array.from(state.remoteCursors.values())
+            });
+          });
+
+          conn.on('data', (data) => handleIncomingMessage(data, conn));
+
+          conn.on('close', () => {
+            hostConnections.delete(conn.peer);
+            const left = state.remoteCursors.get(conn.peer);
+            state.remoteCursors.delete(conn.peer);
+            renderCollaboratorAvatars();
+            broadcastNet({ type: 'peer_left', peerId: conn.peer });
+            if (left) showToast(`${left.name} left the session`, 'info', 2200);
+          });
+        });
+
+        peer.on('disconnected', () => {
+          if (peer && !peer.destroyed) {
+            showToast('Signaling disconnected. Reconnecting...', 'warn');
+            peer.reconnect();
+          }
+        });
+
+        peer.on('error', (err) => {
+          if (err.type === 'unavailable-id') {
+            showToast('Code collision, regenerating...', 'warn');
+            startHostRoom();
+          } else {
+            showToast(`Network error: ${err.message || err.type}`, 'error');
+          }
+        });
+      }
+
+      function joinRoom(rawCode, customName) {
+        if (typeof window.Peer === 'undefined') {
+          showToast('PeerJS failed to load. Check internet connection.', 'error');
+          return;
+        }
+        const code = rawCode.trim().toUpperCase();
+        if (!code) return;
+        if (customName && customName.trim()) {
+          localUser.name = customName.trim().slice(0, 14);
+        }
+
+        cleanupPeer();
+        state.roomMode = 'peer';
+        state.roomCode = code;
+        updateRoomUI();
+
+        peer = createPeerInstance();
+
+        peer.on('open', (id) => {
+          migrateLocalOwnerId(id);
+          const hostId = PEER_PREFIX + code;
+          clientConnection = peer.connect(hostId, { reliable: true });
+
+          const connectTimeout = setTimeout(() => {
+            if (!state.peerConnected) {
+              showToast(`Could not reach room ${code}. Check code or host status.`, 'error', 4500);
+            }
+          }, 9000);
+
+          clientConnection.on('open', () => {
+            clearTimeout(connectTimeout);
+            state.peerConnected = true;
+            updateRoomUI();
+
+            const url = new URL(window.location.href);
+            url.searchParams.set('room', code);
+            window.history.replaceState({}, '', url.toString());
+
+            clientConnection.send({
+              type: 'hello',
+              senderId: localUser.id,
+              name: localUser.name,
+              color: localUser.color,
+              instrument: localUser.instrument
+            });
+
+            const sendPing = () => {
+              if (clientConnection && clientConnection.open) {
+                clientConnection.send({ type: 'clock_ping', senderId: localUser.id, t0: Date.now() });
+              }
+            };
+            sendPing();
+            setTimeout(sendPing, 600);
+            clockSyncInterval = setInterval(sendPing, 4000);
+
+            showToast(`Connected to room ${code}!`, 'success');
+          });
+
+          clientConnection.on('data', (data) => handleIncomingMessage(data, clientConnection));
+
+          clientConnection.on('close', () => {
+            showToast('Host ended the session.', 'warn');
+            cleanupPeer();
+          });
+
+          clientConnection.on('error', (err) => {
+            showToast(`Connection error: ${err.message || err}`, 'error');
+          });
+        });
+
+        peer.on('disconnected', () => {
+          if (peer && !peer.destroyed) {
+            showToast('Reconnecting to signaling server...', 'warn');
+            peer.reconnect();
+          }
+        });
+
+        peer.on('error', (err) => {
+          if (err.type === 'peer-unavailable') {
+            showToast(`Room "${code}" not found.`, 'error', 4000);
+            cleanupPeer();
+          } else {
+            showToast(`Peer error: ${err.message || err.type}`, 'error');
+          }
+        });
+      }
+
+      function handleIncomingMessage(msg, sourceConn) {
+        if (!msg || !msg.type) return;
+
+        if (state.roomMode === 'host') {
+          if (msg.type === 'clock_ping') {
+            sourceConn.send({ type: 'clock_pong', t0: msg.t0, hostTimeMs: Date.now() });
+            return;
+          }
+          if (msg.type === 'hello') {
+            state.remoteCursors.set(msg.senderId, {
+              id: msg.senderId,
+              name: msg.name,
+              color: msg.color,
+              instrument: msg.instrument,
+              x: 0.5, y: 0.5, pinching: false, updatedAt: Date.now()
+            });
+            renderCollaboratorAvatars();
+            showToast(`${msg.name} joined the room`, 'success', 2500);
+            broadcastNet(msg, msg.senderId);
+            return;
+          }
+          if (['cursor_move', 'stroke_start', 'stroke_point', 'stroke_end', 'undo_stroke', 'clear_canvas', 'bpm_change', 'tuning_change'].includes(msg.type)) {
+            broadcastNet(msg, msg.senderId);
+          }
+        }
+
+        switch (msg.type) {
+          case 'init_state': {
+            state.bpm = msg.bpm;
+            bpmSlider.value = msg.bpm;
+            bpmValue.textContent = msg.bpm;
+            if (msg.tuning) {
+              state.tuning = { ...state.tuning, ...msg.tuning };
+              updateTuningUI();
+            }
+            applyMixerToAudioGraph();
+            state.clockOffsetMs = msg.hostTimeMs - Date.now();
+            state.cycleStartMs = msg.cycleStartMs;
+            state.strokes = (msg.strokes || []).map((s) => ({
+              ...s,
+              points: (s.points || []).map((p) => createJellyPoint(p.x, p.y, false)),
+              lastTriggeredAt: 0,
+              lastNoteIdx: -1,
+              flash: 0
+            }));
+            if (msg.peers) {
+              msg.peers.forEach((p) => {
+                if (p.id !== localUser.id) state.remoteCursors.set(p.id, p);
+              });
+            }
+            state.remoteCursors.set(msg.senderId, {
+              id: msg.senderId,
+              name: 'Host',
+              color: INSTRUMENTS.pad.color,
+              x: 0.5, y: 0.5, pinching: false, updatedAt: Date.now()
+            });
+            renderCollaboratorAvatars();
+            break;
+          }
+
+          case 'clock_pong': {
+            const now = Date.now();
+            const rtt = now - msg.t0;
+            if (rtt < bestPingRtt + 25) {
+              bestPingRtt = Math.min(bestPingRtt, rtt);
+              state.clockOffsetMs = (msg.hostTimeMs + rtt * 0.5) - now;
+            }
+            break;
+          }
+
+          case 'clock_sync': {
+            state.bpm = msg.bpm;
+            bpmSlider.value = msg.bpm;
+            bpmValue.textContent = msg.bpm;
+            state.cycleStartMs = msg.cycleStartMs;
+            applyMixerToAudioGraph();
+            break;
+          }
+
+          case 'hello': {
+            state.remoteCursors.set(msg.senderId, {
+              id: msg.senderId,
+              name: msg.name,
+              color: msg.color,
+              instrument: msg.instrument,
+              x: 0.5, y: 0.5, pinching: false, updatedAt: Date.now()
+            });
+            renderCollaboratorAvatars();
+            showToast(`${msg.name} joined`, 'success', 2200);
+            break;
+          }
+
+          case 'peer_left': {
+            state.remoteCursors.delete(msg.peerId);
+            renderCollaboratorAvatars();
+            break;
+          }
+
+          case 'cursor_move': {
+            const existed = state.remoteCursors.has(msg.senderId);
+            state.remoteCursors.set(msg.senderId, {
+              id: msg.senderId,
+              name: msg.name,
+              color: msg.color,
+              instrument: msg.instrument,
+              x: msg.x,
+              y: msg.y,
+              pinching: msg.pinching,
+              updatedAt: Date.now()
+            });
+            if (!existed) renderCollaboratorAvatars();
+            break;
+          }
+
+          case 'stroke_start': {
+            const s = msg.stroke;
+            const strokeObj = {
+              id: s.id,
+              ownerId: s.ownerId,
+              ownerName: s.ownerName,
+              instrument: s.instrument,
+              color: s.color,
+              points: [createJellyPoint(s.point.x, s.point.y, true)],
+              createdAt: s.createdAt,
+              lastTriggeredAt: 0,
+              lastNoteIdx: -1,
+              flash: 0.45
+            };
+            state.remoteActiveStrokes.set(s.id, strokeObj);
+            state.strokes.push(strokeObj);
+            hintBanner.classList.add('hidden');
+            break;
+          }
+
+          case 'stroke_point': {
+            const target = state.remoteActiveStrokes.get(msg.strokeId);
+            if (target) target.points.push(createJellyPoint(msg.point.x, msg.point.y, true));
+            break;
+          }
+
+          case 'stroke_end': {
+            state.remoteActiveStrokes.delete(msg.strokeId);
+            break;
+          }
+
+          case 'undo_stroke': {
+            undoMyLastStroke(msg.ownerId, true);
+            break;
+          }
+
+          case 'clear_canvas': {
+            clearAllStrokes(true, msg.actorName || 'Collaborator');
+            break;
+          }
+
+          case 'bpm_change': {
+            state.bpm = msg.bpm;
+            state.cycleStartMs = msg.cycleStartMs;
+            bpmSlider.value = msg.bpm;
+            bpmValue.textContent = msg.bpm;
+            applyMixerToAudioGraph();
+            break;
+          }
+
+          case 'tuning_change': {
+            if (msg.tuning) {
+              state.tuning = { ...state.tuning, ...msg.tuning };
+              updateTuningUI();
+            }
+            break;
+          }
+        }
+      }
+
+      /* =========================================================
+         11. TIMELINE SCANNER & INTERSECTION ENGINE
+         ========================================================= */
+      function getCycleDurationMs(bpm) {
+        return (60000 / bpm) * BEATS_PER_CYCLE;
+      }
+
+      function setBpm(newBpm, broadcast = true) {
+        const clamped = Math.max(40, Math.min(180, Number(newBpm) || 110));
+        const syncedNow = Date.now() + state.clockOffsetMs;
+        const oldDur = getCycleDurationMs(state.bpm);
+        const currentPhase = (((syncedNow - state.cycleStartMs) % oldDur) + oldDur) % oldDur / oldDur;
+
+        state.bpm = clamped;
+        const newDur = getCycleDurationMs(clamped);
+        state.cycleStartMs = syncedNow - currentPhase * newDur;
+
+        bpmSlider.value = clamped;
+        bpmValue.textContent = clamped;
+        applyMixerToAudioGraph();
+
+        if (broadcast) {
+          broadcastNet({
+            type: 'bpm_change',
+            bpm: state.bpm,
+            cycleStartMs: state.cycleStartMs
+          });
+        }
+      }
+
+      function checkPlayheadIntersections(prevX, currX) {
+        const now = performance.now();
+        const wrapped = currX < prevX;
+
+        for (let i = 0; i < state.strokes.length; i++) {
+          const stroke = state.strokes[i];
+          const pts = stroke.points;
+          if (!pts || pts.length === 0) continue;
+
+          if (pts.length === 1) {
+            const px = pts[0].x;
+            const crossed = wrapped ? (px >= prevX || px <= currX) : (px >= prevX && px <= currX);
+            if (crossed && now - stroke.lastTriggeredAt > STROKE_DEBOUNCE_MS) {
+              fireStrokeNote(stroke, px, pts[0].y, now);
+            }
+            continue;
+          }
+
+          for (let j = 0; j < pts.length - 1; j++) {
+            const p1 = pts[j];
+            const p2 = pts[j + 1];
+            const minX = Math.min(p1.x, p2.x);
+            const maxX = Math.max(p1.x, p2.x);
+
+            let hitX = null;
+            if (!wrapped) {
+              if (currX >= minX && prevX <= maxX) {
+                hitX = Math.max(minX, Math.min(maxX, currX));
+              }
+            } else {
+              if (currX >= minX && currX <= maxX) hitX = currX;
+              else if (prevX <= maxX && 1 >= minX) hitX = maxX;
+            }
+
+            if (hitX !== null) {
+              const span = p2.x - p1.x;
+              const t = Math.abs(span) < 1e-6 ? 0.5 : Math.max(0, Math.min(1, (hitX - p1.x) / span));
+              const hitY = p1.y + (p2.y - p1.y) * t;
+              const note = mapYToNote(hitY);
+
+              const timeOk = (now - stroke.lastTriggeredAt) >= STROKE_DEBOUNCE_MS;
+              const pitchChanged = note.idx !== stroke.lastNoteIdx && (now - stroke.lastTriggeredAt) >= 95;
+
+              if (timeOk || pitchChanged) {
+                fireStrokeNote(stroke, hitX, hitY, now, note);
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      function fireStrokeNote(stroke, normX, normY, now, noteObj = null) {
+        const note = noteObj || mapYToNote(normY);
+        stroke.lastTriggeredAt = now;
+        stroke.lastNoteIdx = note.idx;
+        stroke.flash = 1.0;
+
+        if (note.idx >= 0 && note.idx < state.rowGlows.length) {
+          state.rowGlows[note.idx] = 1.0;
+        }
+
+        impulseJellyStroke(stroke, normX, normY);
+        triggerSynthNote(stroke.instrument, note.freq);
+
+        state.ripples.push({
+          x: normX,
+          y: normY,
+          color: stroke.color,
+          radius: 6,
+          maxRadius: 52,
+          alpha: 0.95
+        });
+      }
+
+      /* =========================================================
+         12. RENDERING PIPELINE (LIVE VIDEO BG + JELLY STROKES)
+         ========================================================= */
+      function drawWebcamBackground() {
+        if (state.cameraRunning && videoEl.readyState >= 2) {
+          const vw = videoEl.videoWidth || 1280;
+          const vh = videoEl.videoHeight || 720;
+          const scale = Math.max(canvasWidth / vw, canvasHeight / vh);
+          const dw = vw * scale;
+          const dh = vh * scale;
+          const ox = (canvasWidth - dw) / 2;
+          const oy = (canvasHeight - dh) / 2;
+
+          ctx.save();
+          ctx.translate(canvasWidth, 0);
+          ctx.scale(-1, 1);
+          ctx.globalAlpha = 0.96;
+          ctx.drawImage(videoEl, canvasWidth - ox - dw, oy, dw, dh);
+          ctx.restore();
+
+          const vig = ctx.createRadialGradient(
+            canvasWidth * 0.5, canvasHeight * 0.5, canvasWidth * 0.34,
+            canvasWidth * 0.5, canvasHeight * 0.5, canvasWidth * 0.88
+          );
+          vig.addColorStop(0, 'rgba(6, 8, 15, 0)');
+          vig.addColorStop(1, 'rgba(6, 8, 15, 0.40)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        } else {
+          const bg = ctx.createRadialGradient(
+            canvasWidth * 0.5, canvasHeight * 0.45, 40,
+            canvasWidth * 0.5, canvasHeight * 0.5, Math.max(canvasWidth, canvasHeight) * 0.75
+          );
+          bg.addColorStop(0, '#10182b');
+          bg.addColorStop(1, '#06080f');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        }
+      }
+
+      function drawMusicalGrid() {
+        const notes = getCurrentScaleNotes();
+        const rootName = NOTE_NAMES[((state.tuning.transpose % 12) + 12) % 12];
+        ctx.save();
+
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        for (let b = 0; b < BEATS_PER_CYCLE; b++) {
+          const x = (b / BEATS_PER_CYCLE) * canvasWidth;
+          if (b > 0) {
+            ctx.strokeStyle = b === 4 ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.065)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, canvasHeight);
+            ctx.stroke();
+          }
+          const beatCenter = ((b + 0.5) / BEATS_PER_CYCLE) * canvasWidth;
+          const activeBeat = Math.floor(state.playheadX * BEATS_PER_CYCLE) === b;
+          ctx.fillStyle = activeBeat ? 'rgba(255, 46, 147, 0.9)' : 'rgba(255, 255, 255, 0.25)';
+          ctx.fillText(String(b + 1), beatCenter, canvasHeight - 86);
+        }
+
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i < notes.length; i++) {
+          if (state.rowGlows[i] > 0.01) state.rowGlows[i] *= 0.88;
+          else state.rowGlows[i] = 0;
+
+          const glow = state.rowGlows[i];
+          const normY = 0.06 + (1 - i / (notes.length - 1)) * 0.88;
+          const y = normY * canvasHeight;
+          const pitchClass = notes[i].name.replace(/-?\d+$/, '');
+          const isRoot = pitchClass === rootName;
+
+          ctx.strokeStyle = glow > 0.05
+            ? `rgba(255, 255, 255, ${0.12 + glow * 0.35})`
+            : (isRoot ? 'rgba(0, 245, 255, 0.16)' : 'rgba(255, 255, 255, 0.05)');
+          ctx.lineWidth = glow > 0.05 ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvasWidth, y);
+          ctx.stroke();
+
+          const lbl = notes[i].name;
+          const pillW = ctx.measureText(lbl).width + 10;
+          ctx.fillStyle = glow > 0.05
+            ? `rgba(255, 46, 147, ${0.25 + glow * 0.45})`
+            : 'rgba(8, 12, 22, 0.52)';
+          roundRect(ctx, 10, y - 9, pillW, 18, 6);
+          ctx.fill();
+
+          ctx.fillStyle = glow > 0.05
+            ? '#ffffff'
+            : (isRoot ? 'rgba(0, 245, 255, 0.95)' : 'rgba(240, 244, 255, 0.72)');
+          ctx.fillText(lbl, 15, y + 0.5);
+        }
+
+        ctx.restore();
+      }
+
+      function drawJellyStrokes() {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        for (let i = 0; i < state.strokes.length; i++) {
+          const s = state.strokes[i];
+          const pts = s.points;
+          if (!pts || pts.length === 0) continue;
+
+          if (s.flash > 0.01) s.flash *= 0.90;
+          else s.flash = 0;
+
+          const squishPulse = 1 + s.flash * 0.34;
+          const jellyWidth = 14 * squishPulse;
+          const deepColor = (INSTRUMENTS[s.instrument] && INSTRUMENTS[s.instrument].deep) || s.color;
+
+          if (pts.length === 1) {
+            const px = (pts[0].x + (pts[0].ox || 0)) * canvasWidth;
+            const py = (pts[0].y + (pts[0].oy || 0)) * canvasHeight;
+            const r = jellyWidth * 0.65;
+
+            ctx.shadowColor = s.color;
+            ctx.shadowBlur = 20 + s.flash * 16;
+            ctx.globalAlpha = 0.78;
+            ctx.fillStyle = s.color;
+            ctx.beginPath();
+            ctx.arc(px, py, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = 0.85;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(px - r * 0.28, py - r * 0.28, r * 0.32, 0, Math.PI * 2);
+            ctx.fill();
+            continue;
+          }
+
+          const buildPath = (shiftX = 0, shiftY = 0) => {
+            ctx.beginPath();
+            const p0x = (pts[0].x + (pts[0].ox || 0)) * canvasWidth + shiftX;
+            const p0y = (pts[0].y + (pts[0].oy || 0)) * canvasHeight + shiftY;
+            ctx.moveTo(p0x, p0y);
+
+            for (let j = 1; j < pts.length - 1; j++) {
+              const x0 = (pts[j].x + (pts[j].ox || 0)) * canvasWidth + shiftX;
+              const y0 = (pts[j].y + (pts[j].oy || 0)) * canvasHeight + shiftY;
+              const x1 = (pts[j + 1].x + (pts[j + 1].ox || 0)) * canvasWidth + shiftX;
+              const y1 = (pts[j + 1].y + (pts[j + 1].oy || 0)) * canvasHeight + shiftY;
+              ctx.quadraticCurveTo(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5);
+            }
+            const last = pts[pts.length - 1];
+            ctx.lineTo(
+              (last.x + (last.ox || 0)) * canvasWidth + shiftX,
+              (last.y + (last.oy || 0)) * canvasHeight + shiftY
+            );
+          };
+
+          ctx.shadowColor = s.color;
+          ctx.shadowBlur = 22 + s.flash * 18;
+          ctx.globalAlpha = 0.52;
+          ctx.strokeStyle = deepColor;
+          ctx.lineWidth = jellyWidth + 4;
+          buildPath(0, 1.5);
+          ctx.stroke();
+
+          ctx.shadowBlur = 10;
+          ctx.globalAlpha = 0.76 + s.flash * 0.16;
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = jellyWidth;
+          buildPath(0, 0);
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.globalAlpha = 0.42;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = jellyWidth * 0.46;
+          buildPath(0, 0);
+          ctx.stroke();
+
+          ctx.globalAlpha = 0.78 + s.flash * 0.2;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = Math.max(2.2, jellyWidth * 0.22);
+          buildPath(-2.2, -3.0);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawRipples() {
+        ctx.save();
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          const r = state.ripples[i];
+          r.radius += (r.maxRadius - r.radius) * 0.16;
+          r.alpha *= 0.91;
+
+          if (r.alpha < 0.03) {
+            state.ripples.splice(i, 1);
+            continue;
+          }
+
+          const px = r.x * canvasWidth;
+          const py = r.y * canvasHeight;
+
+          ctx.strokeStyle = r.color;
+          ctx.globalAlpha = r.alpha;
+          ctx.lineWidth = 3;
+          ctx.shadowColor = r.color;
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.arc(px, py, r.radius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = r.alpha * 0.9;
+          ctx.beginPath();
+          ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawPlayhead() {
+        const px = state.playheadX * canvasWidth;
+        ctx.save();
+
+        const trailWidth = 58;
+        const grad = ctx.createLinearGradient(px - trailWidth, 0, px, 0);
+        grad.addColorStop(0, 'rgba(255, 46, 147, 0)');
+        grad.addColorStop(1, 'rgba(255, 46, 147, 0.26)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(px - trailWidth, 0, trailWidth, canvasHeight);
+
+        ctx.shadowColor = '#ff2e93';
+        ctx.shadowBlur = 22;
+        ctx.strokeStyle = '#ff2e93';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, canvasHeight);
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(255, 230, 244, 0.95)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, canvasHeight);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawLocalHandOverlay() {
+        if (!state.cameraRunning || !state.handDetected || !state.handLandmarks) return;
+        const lm = state.handLandmarks;
+        const color = localUser.color;
+
+        ctx.save();
+        const connections = [
+          [0,1],[1,2],[2,3],[3,4],
+          [0,5],[5,6],[6,7],[7,8],
+          [5,9],[9,10],[10,11],[11,12],
+          [9,13],[13,14],[14,15],[15,16],
+          [13,17],[17,18],[18,19],[19,20],[0,17]
+        ];
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+        ctx.lineWidth = 1.6;
+        for (const [a, b] of connections) {
+          const pa = mapLandmarkToNormalized(lm[a].x, lm[a].y);
+          const pb = mapLandmarkToNormalized(lm[b].x, lm[b].y);
+          ctx.beginPath();
+          ctx.moveTo(pa.x * canvasWidth, pa.y * canvasHeight);
+          ctx.lineTo(pb.x * canvasWidth, pb.y * canvasHeight);
+          ctx.stroke();
+        }
+
+        const cx = state.smoothHandX * canvasWidth;
+        const cy = state.smoothHandY * canvasHeight;
+
+        ctx.shadowColor = color;
+        ctx.shadowBlur = state.isPinching ? 22 : 12;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = state.isPinching ? 3.5 : 2.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, state.isPinching ? 11 : 17, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (state.isPinching) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawRemoteCursors() {
+        const now = Date.now();
+        ctx.save();
+        ctx.font = '600 11px "Inter", sans-serif';
+        ctx.textBaseline = 'middle';
+
+        state.remoteCursors.forEach((c) => {
+          if (now - c.updatedAt > 12000) return;
+          const px = c.x * canvasWidth;
+          const py = c.y * canvasHeight;
+          const col = c.color || '#00f5ff';
+
+          ctx.shadowColor = col;
+          ctx.shadowBlur = c.pinching ? 18 : 8;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = c.pinching ? 2.8 : 1.8;
+          ctx.beginPath();
+          ctx.arc(px, py, c.pinching ? 9 : 13, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (c.pinching) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.shadowBlur = 0;
+          const label = c.name || 'Peer';
+          const padX = 8;
+          const textW = ctx.measureText(label).width;
+          const tagW = textW + padX * 2;
+          const tagH = 20;
+          const tagX = px + 14;
+          const tagY = py - 10;
+
+          ctx.fillStyle = 'rgba(10, 14, 24, 0.84)';
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1;
+          roundRect(ctx, tagX, tagY, tagW, tagH, 999);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#f3f6ff';
+          ctx.fillText(label, tagX + padX, tagY + tagH * 0.5 + 0.5);
+        });
+
+        ctx.restore();
+      }
+
+      function roundRect(c, x, y, w, h, r) {
+        const radius = Math.min(r, w * 0.5, h * 0.5);
+        c.beginPath();
+        c.moveTo(x + radius, y);
+        c.arcTo(x + w, y, x + w, y + h, radius);
+        c.arcTo(x + w, y + h, x, y + h, radius);
+        c.arcTo(x, y + h, x, y, radius);
+        c.arcTo(x, y, x + w, y, radius);
+        c.closePath();
+      }
+
+      let lastFrameTime = performance.now();
+      function renderLoop(nowPerf) {
+        const dtSec = Math.max(0.001, (nowPerf - lastFrameTime) / 1000);
+        lastFrameTime = nowPerf;
+
+        const syncedNow = Date.now() + state.clockOffsetMs;
+        const cycleDur = getCycleDurationMs(state.bpm);
+        const phase = (((syncedNow - state.cycleStartMs) % cycleDur) + cycleDur) % cycleDur / cycleDur;
+
+        state.prevPlayheadX = state.playheadX;
+        state.playheadX = phase;
+
+        checkPlayheadIntersections(state.prevPlayheadX, state.playheadX);
+        updateJellyPhysics(dtSec);
+        updateSpectrumUI();
+
+        drawWebcamBackground();
+        drawMusicalGrid();
+        drawJellyStrokes();
+        drawRipples();
+        drawPlayhead();
+        drawLocalHandOverlay();
+        drawRemoteCursors();
+
+        requestAnimationFrame(renderLoop);
+      }
+
+      /* =========================================================
+         13. UI, MIXER & KEYBOARD SHORTCUT LISTENERS
+         ========================================================= */
+      ['pointerdown', 'keydown'].forEach((evt) => {
+        window.addEventListener(evt, () => {
+          if (!state.audioUnlocked) initAudioEngine();
+        }, { once: false, passive: true });
+      });
+
+      function selectInstrument(inst) {
+        if (!INSTRUMENTS[inst]) return;
+        localUser.instrument = inst;
+        localUser.color = INSTRUMENTS[inst].color;
+        document.querySelectorAll('.inst-pill').forEach((p) => {
+          p.classList.toggle('selected', p.dataset.inst === inst);
+        });
+        renderCollaboratorAvatars();
+        showToast(`${INSTRUMENTS[inst].label} selected`, 'info', 1500);
+      }
+
+      function toggleMuteAudio() {
+        initAudioEngine();
+        if (!state.audioUnlocked && audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        state.audioMuted = !state.audioMuted;
+        applyMixerToAudioGraph();
+        updateAudioUI();
+      }
+
+      audioToggleBtn.addEventListener('click', toggleMuteAudio);
+
+      cameraBtn.addEventListener('click', () => {
+        initAudioEngine();
+        if (state.cameraRunning) stopCamera();
+        else startCamera(false);
+      });
+
+      mouseModeBtn.addEventListener('click', () => {
+        initAudioEngine();
+        state.mouseDrawEnabled = !state.mouseDrawEnabled;
+        mouseModeBtn.classList.toggle('active-mouse', state.mouseDrawEnabled);
+        mouseBtnText.textContent = state.mouseDrawEnabled ? 'Mouse Draw' : 'Mouse Off';
+        canvas.style.cursor = state.mouseDrawEnabled ? 'crosshair' : 'default';
+        updateTrackingChip();
+      });
+
+      instrumentSelector.addEventListener('click', (e) => {
+        const pill = e.target.closest('.inst-pill');
+        if (!pill) return;
+        initAudioEngine();
+        selectInstrument(pill.dataset.inst);
+      });
+
+      bpmSlider.addEventListener('input', (e) => {
+        setBpm(e.target.value, true);
+      });
+
+      undoBtn.addEventListener('click', () => undoMyLastStroke(localUser.id, false));
+      clearBtn.addEventListener('click', () => clearAllStrokes(false));
+
+      function toggleMixer(forceState = null) {
+        const next = forceState !== null ? forceState : !mixerDrawer.classList.contains('open');
+        mixerDrawer.classList.toggle('open', next);
+        mixerToggleBtn.classList.toggle('active-mixer', next);
+      }
+
+      mixerToggleBtn.addEventListener('click', () => {
+        initAudioEngine();
+        toggleMixer();
+      });
+      closeMixerBtn.addEventListener('click', () => toggleMixer(false));
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.key === '1') selectInstrument('pad');
+        else if (e.key === '2') selectInstrument('pluck');
+        else if (e.key === '3') selectInstrument('bass');
+        else if (e.key === '4') selectInstrument('bell');
+        else if (e.key.toLowerCase() === 'm') toggleMixer();
+        else if (e.key.toLowerCase() === 'z') undoMyLastStroke(localUser.id, false);
+        else if (e.code === 'Space') {
+          e.preventDefault();
+          toggleMuteAudio();
+        }
+      });
+
+      function emitTuningChange() {
+        updateTuningUI();
+        broadcastNet({ type: 'tuning_change', tuning: state.tuning });
+      }
+
+      scaleSelect.addEventListener('change', (e) => {
+        state.tuning.scaleKey = e.target.value;
+        emitTuningChange();
+      });
+
+      transposeSlider.addEventListener('input', (e) => {
+        state.tuning.transpose = Number(e.target.value);
+        emitTuningChange();
+      });
+
+      fineTuneSlider.addEventListener('input', (e) => {
+        state.tuning.fineTuneCents = Number(e.target.value);
+        emitTuningChange();
+      });
+
+      ref440Btn.addEventListener('click', () => {
+        state.tuning.fineTuneCents = 0;
+        emitTuningChange();
+      });
+
+      ref432Btn.addEventListener('click', () => {
+        state.tuning.fineTuneCents = -31.77;
+        emitTuningChange();
+      });
+
+      function updateChannelFillBar(inst, pct) {
+        const fill = document.querySelector(`[data-fill="${inst}"]`);
+        if (fill) {
+          const normalizedPct = Math.max(0, Math.min(100, (pct / 120) * 100));
+          fill.style.height = `${normalizedPct}%`;
+        }
+      }
+
+      document.querySelectorAll('.ch-vol').forEach((slider) => {
+        slider.addEventListener('input', (e) => {
+          initAudioEngine();
+          const inst = e.target.dataset.inst;
+          const pct = Number(e.target.value);
+          state.mixer.channels[inst].volume = pct / 100;
+          const lbl = document.querySelector(`[data-vol-label="${inst}"]`);
+          if (lbl) lbl.textContent = `${pct}%`;
+          updateChannelFillBar(inst, pct);
+          applyMixerToAudioGraph();
+        });
+      });
+
+      document.querySelectorAll('.ch-mute').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          initAudioEngine();
+          const inst = e.target.dataset.inst;
+          const ch = state.mixer.channels[inst];
+          ch.muted = !ch.muted;
+          e.target.classList.toggle('mute-on', ch.muted);
+          applyMixerToAudioGraph();
+        });
+      });
+
+      document.querySelectorAll('.ch-solo').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          initAudioEngine();
+          const inst = e.target.dataset.inst;
+          const ch = state.mixer.channels[inst];
+          ch.solo = !ch.solo;
+          e.target.classList.toggle('solo-on', ch.solo);
+          applyMixerToAudioGraph();
+        });
+      });
+
+      reverbSlider.addEventListener('input', (e) => {
+        initAudioEngine();
+        const pct = Number(e.target.value);
+        state.mixer.reverbMix = pct / 100;
+        reverbVal.textContent = `${pct}%`;
+        applyMixerToAudioGraph();
+      });
+
+      delaySlider.addEventListener('input', (e) => {
+        initAudioEngine();
+        const pct = Number(e.target.value);
+        state.mixer.delayMix = pct / 100;
+        delayVal.textContent = `${pct}%`;
+        applyMixerToAudioGraph();
+      });
+
+      filterSlider.addEventListener('input', (e) => {
+        initAudioEngine();
+        const hz = Number(e.target.value);
+        state.mixer.filterCutoff = hz;
+        filterVal.textContent = hz >= 1000 ? `${(hz / 1000).toFixed(1)} kHz` : `${hz} Hz`;
+        applyMixerToAudioGraph();
+      });
+
+      masterVolSlider.addEventListener('input', (e) => {
+        initAudioEngine();
+        const pct = Number(e.target.value);
+        state.mixer.masterVolume = pct / 100;
+        masterVolVal.textContent = `${pct}%`;
+        applyMixerToAudioGraph();
+      });
+
+      resetMixerBtn.addEventListener('click', () => {
+        state.tuning = { scaleKey: 'pent_maj', transpose: 0, fineTuneCents: 0 };
+        state.mixer.masterVolume = 0.80;
+        state.mixer.reverbMix = 0.28;
+        state.mixer.delayMix = 0.18;
+        state.mixer.filterCutoff = 14000;
+        state.mixer.channels = {
+          pad:   { volume: 0.85, muted: false, solo: false },
+          pluck: { volume: 0.85, muted: false, solo: false },
+          bass:  { volume: 0.90, muted: false, solo: false },
+          bell:  { volume: 0.85, muted: false, solo: false }
+        };
+
+        reverbSlider.value = 28; reverbVal.textContent = '28%';
+        delaySlider.value = 18; delayVal.textContent = '18%';
+        filterSlider.value = 14000; filterVal.textContent = '14.0 kHz';
+        masterVolSlider.value = 80; masterVolVal.textContent = '80%';
+
+        Object.entries(state.mixer.channels).forEach(([inst, ch]) => {
+          const pct = Math.round(ch.volume * 100);
+          const slider = document.querySelector(`.ch-vol[data-inst="${inst}"]`);
+          const lbl = document.querySelector(`[data-vol-label="${inst}"]`);
+          const mBtn = document.querySelector(`.ch-mute[data-inst="${inst}"]`);
+          const sBtn = document.querySelector(`.ch-solo[data-inst="${inst}"]`);
+          if (slider) slider.value = pct;
+          if (lbl) lbl.textContent = `${pct}%`;
+          if (mBtn) mBtn.classList.remove('mute-on');
+          if (sBtn) sBtn.classList.remove('solo-on');
+          updateChannelFillBar(inst, pct);
+        });
+
+        emitTuningChange();
+        applyMixerToAudioGraph();
+        showToast('Mixer & tuning reset to default', 'info', 2000);
+      });
+
+      // Multiplayer Controls
+      createRoomBtn.addEventListener('click', () => {
+        initAudioEngine();
+        startHostRoom();
+      });
+
+      joinRoomBtn.addEventListener('click', () => {
+        initAudioEngine();
+        displayNameInput.value = localUser.name;
+        roomCodeInput.value = '';
+        joinModal.classList.add('open');
+        setTimeout(() => roomCodeInput.focus(), 60);
+      });
+
+      cancelJoinBtn.addEventListener('click', () => joinModal.classList.remove('open'));
+      joinModal.addEventListener('click', (e) => {
+        if (e.target === joinModal) joinModal.classList.remove('open');
+      });
+
+      confirmJoinBtn.addEventListener('click', () => {
+        const code = roomCodeInput.value.trim().toUpperCase();
+        if (code.length < 3) {
+          showToast('Please enter a valid room code.', 'warn');
+          return;
+        }
+        joinModal.classList.remove('open');
+        joinRoom(code, displayNameInput.value);
+      });
+
+      roomCodeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') confirmJoinBtn.click();
+      });
+
+      copyInviteBtn.addEventListener('click', async () => {
+        if (!state.roomCode) return;
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', state.roomCode);
+        try {
+          await navigator.clipboard.writeText(url.toString());
+          showToast('Invite link copied to clipboard!', 'success', 2400);
+        } catch (_) {
+          showToast(`Share code: ${state.roomCode}`, 'info', 3500);
+        }
+      });
+
+      leaveRoomBtn.addEventListener('click', () => {
+        cleanupPeer();
+        const url = new URL(window.location.href);
+        url.searchParams.delete('room');
+        window.history.replaceState({}, '', url.toString());
+        showToast('Returned to Solo mode', 'info', 2000);
+      });
+
+      /* =========================================================
+         14. BOOTSTRAP, AUTO-START VIDEO & ?room=CODE AUTO-JOIN
+         ========================================================= */
+      updateAudioUI();
+      updateRoomUI();
+      updateTuningUI();
+      updateTrackingChip();
+      requestAnimationFrame(renderLoop);
+
+      startCamera(true);
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const roomParam = urlParams.get('room');
+      if (roomParam && roomParam.trim().length >= 3) {
+        joinRoom(roomParam.trim(), localUser.name);
+      }
+    })();
+  </script>
+</body>
+</html>
