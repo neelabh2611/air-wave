@@ -1257,6 +1257,116 @@
        TIMELINE: clips, transport and drums
        ========================================================= */
     /* =========================================================
+       GRAPH LAB
+       ========================================================= */
+    .graph-drawer {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      width: min(780px, calc(100vw - 28px));
+      max-height: calc(100vh - 160px);
+      overflow-y: auto;
+      z-index: 34;
+      border-radius: 5px;
+      padding: 16px 18px;
+      background: var(--ink-2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s var(--ease), transform 0.24s var(--ease);
+    }
+    .graph-drawer.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .graph-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .graph-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 10px 11px 9px;
+    }
+    .graph-card .section-heading { padding-bottom: 5px; }
+    .graph-canvas {
+      display: block;
+      width: 100%;
+      height: 118px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: rgba(237, 231, 214, 0.03);
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .graph-hint {
+      font-family: var(--mono);
+      font-size: 0.48rem;
+      letter-spacing: 0.04em;
+      color: var(--paper-faint);
+    }
+    .graph-legend {
+      font-family: var(--mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.03em;
+      color: var(--paper-dim);
+      line-height: 1.4;
+    }
+
+    /* =========================================================
+       LINE EDITOR DRAWER
+       ========================================================= */
+    .line-drawer {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      width: min(600px, calc(100vw - 28px));
+      max-height: calc(100vh - 160px);
+      overflow-y: auto;
+      z-index: 32;
+      border-radius: 5px;
+      padding: 16px 18px;
+      background: var(--ink-2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s var(--ease), transform 0.24s var(--ease);
+    }
+    .line-drawer.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .line-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .wave-row.line-wave-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .line-sliders {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 16px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .line-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* =========================================================
        SYNTH PLUGIN DRAWER
        ========================================================= */
     .synth-drawer {
@@ -1745,6 +1855,11 @@
       .tl-dmix-row { grid-template-columns: 42px 1fr 1fr; gap: 5px; }
       .synth-drawer { bottom: 96px; width: calc(100vw - 16px); padding: 12px; max-height: calc(100vh - 170px); }
       .synth-grid { grid-template-columns: 1fr; }
+      .line-drawer { bottom: 96px; width: calc(100vw - 16px); padding: 12px; max-height: calc(100vh - 170px); }
+      .line-grid, .line-sliders { grid-template-columns: 1fr; }
+      .graph-drawer { bottom: 96px; width: calc(100vw - 16px); padding: 12px; max-height: calc(100vh - 170px); }
+      .graph-grid { grid-template-columns: 1fr; }
+      .graph-canvas { height: 104px; }
       .eq-curve { height: 92px; }
     }
 
@@ -2521,6 +2636,110 @@
     </div>
   </section>
 
+  <!-- Line editor: tweak one drawing line on its own -->
+  <section id="lineDrawer" class="line-drawer glass" aria-label="Line editor">
+    <div class="mixer-header">
+      <div class="mixer-title-wrap">
+        <span class="mixer-title">Line Editor</span>
+        <span id="lineBadge" class="mixer-key-pill">No line</span>
+      </div>
+      <div class="mixer-header-actions">
+        <button id="linePlayBtn" class="btn btn-xs" type="button" title="Play this line">Play</button>
+        <button id="lineCloseBtn" class="btn btn-xs" type="button" title="Close the line editor">Done</button>
+      </div>
+    </div>
+
+    <div class="line-grid">
+      <div class="tune-row">
+        <div class="tune-row-top"><span>Instrument</span></div>
+        <div id="lineInstRow" class="wave-row" role="group" aria-label="Line instrument"></div>
+      </div>
+      <div class="tune-row">
+        <div class="tune-row-top">
+          <span>Wave shape</span>
+          <span id="lineWaveVal" class="tune-val">Auto</span>
+        </div>
+        <div id="lineWaveRow" class="wave-row line-wave-row" role="group" aria-label="Line wave shape"></div>
+      </div>
+    </div>
+
+    <div class="line-sliders">
+      <div class="tune-row">
+        <div class="tune-row-top"><span>Transpose</span><span id="lineTransVal" class="tune-val">0 st</span></div>
+        <input id="lineTransSlider" class="mixer-slider" type="range" min="-24" max="24" step="1" value="0" />
+      </div>
+      <div class="tune-row">
+        <div class="tune-row-top"><span>Line Volume</span><span id="lineGainVal" class="tune-val">100%</span></div>
+        <input id="lineGainSlider" class="mixer-slider" type="range" min="0" max="150" step="1" value="100" />
+      </div>
+      <div class="tune-row">
+        <div class="tune-row-top"><span>Line Pan</span><span id="linePanVal" class="tune-val">Center</span></div>
+        <input id="linePanSlider" class="mixer-slider" type="range" min="-50" max="50" step="1" value="0" />
+      </div>
+      <div class="tune-row">
+        <div class="tune-row-top"><span>Tone</span><span id="lineToneVal" class="tune-val">Auto</span></div>
+        <input id="lineToneSlider" class="mixer-slider" type="range" min="0" max="100" step="1" value="50" />
+      </div>
+    </div>
+
+    <div class="line-foot">
+      <span class="tl-song-hint">These tweaks apply to this line only.</span>
+      <button id="lineDeleteBtn" class="btn btn-xs danger" type="button">Delete line</button>
+    </div>
+  </section>
+
+  <!-- Graph Lab: FX curve, delay taps and random shapes -->
+  <section id="graphDrawer" class="graph-drawer glass" aria-label="Graph lab">
+    <div class="mixer-header">
+      <div class="mixer-title-wrap">
+        <span class="mixer-title">Graph Lab</span>
+        <span class="mixer-key-pill">FX · ECHO · RANDOM</span>
+      </div>
+      <div class="mixer-header-actions">
+        <button id="rollAllBtn" class="btn btn-xs" type="button" title="Roll both random graphs">Roll all</button>
+        <button id="graphCloseBtn" class="btn btn-xs" type="button" title="Close the graph lab (G)">Done</button>
+      </div>
+    </div>
+
+    <div class="graph-grid">
+      <div class="graph-card">
+        <div class="section-heading">
+          <span>FX Graph</span>
+          <span id="fxGraphVal" class="section-tag">14.0 kHz · Q 0.7</span>
+        </div>
+        <canvas id="fxGraph" class="graph-canvas" width="640" height="220"></canvas>
+        <span class="graph-hint">Drag sideways for cutoff. Drag up for resonance.</span>
+      </div>
+
+      <div class="graph-card">
+        <div class="section-heading">
+          <span>Delay Graph</span>
+          <span id="delayGraphVal" class="section-tag">1/8 dotted · 34%</span>
+        </div>
+        <canvas id="delayGraph" class="graph-canvas" width="640" height="220"></canvas>
+        <span class="graph-hint">Drag sideways for echo time. Drag up for feedback.</span>
+      </div>
+
+      <div class="graph-card">
+        <div class="section-heading">
+          <span>Random FX</span>
+          <button id="rollFxBtn" class="btn btn-xs" type="button">Roll</button>
+        </div>
+        <canvas id="randomFxGraph" class="graph-canvas" width="640" height="220"></canvas>
+        <span id="randomFxVal" class="graph-legend">Filter · Space · Echo · Feed · Mid · Tone</span>
+      </div>
+
+      <div class="graph-card">
+        <div class="section-heading">
+          <span>Random EQ</span>
+          <button id="rollEqBtn" class="btn btn-xs" type="button">Roll</button>
+        </div>
+        <canvas id="randomEqGraph" class="graph-canvas" width="640" height="220"></canvas>
+        <span id="randomEqVal" class="graph-legend">Low · Low-Mid · Mid · High-Mid · High</span>
+      </div>
+    </div>
+  </section>
+
   <!-- Timeline: clips, transport and drums -->
   <section id="timelineDrawer" class="timeline-drawer glass" aria-label="Timeline, clips and drums">
     <div class="tl-head">
@@ -2649,6 +2868,11 @@
         <button id="synthToggleBtn" class="btn" title="Open Synth Plugin &amp; EQ (Key P)">
           <svg class="svg-icon" viewBox="0 0 24 24"><path d="M2 12c2.5 0 2.5-7 5-7s2.5 14 5 14 2.5-14 5-14 2.5 7 5 7"/></svg>
           <span>Synth</span>
+        </button>
+
+        <button id="graphToggleBtn" class="btn" title="Open Graph Lab (Key G)">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 20V4M3 20h18"/><path d="M6 15l4-5 4 3 5-7"/></svg>
+          <span>Graphs</span>
         </button>
 
         <button id="undoBtn" class="btn" title="Undo (Z)">
@@ -2915,7 +3139,9 @@
           reverbMix: 0.28,
           delayMix: 0.18,
           delayFeedback: 0.34,
+          delayDiv: 0.75,
           filterCutoff: 14000,
+          filterQ: 0.7,
           channels: {
             pad:   { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
             pluck: { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
@@ -2926,7 +3152,9 @@
 
         synthTab: 'pad',
         synth: JSON.parse(JSON.stringify(SYNTH_DEFAULTS)),
-        eq: { low: 0, lowMid: 0, mid: 0, highMid: 0, high: 0 }
+        eq: { low: 0, lowMid: 0, mid: 0, highMid: 0, high: 0 },
+        randomFx: [0.61, 0.34, 0.22, 0.34, 0.55, 0.5],
+        randomEq: [0.5, 0.5, 0.5, 0.5, 0.5]
       };
 
       /* =========================================================
@@ -3005,6 +3233,36 @@
       const eqBands = document.getElementById('eqBands');
       const eqFlatBtn = document.getElementById('eqFlatBtn');
       const eqReadout = document.getElementById('eqReadout');
+      const lineDrawer = document.getElementById('lineDrawer');
+      const lineBadge = document.getElementById('lineBadge');
+      const linePlayBtn = document.getElementById('linePlayBtn');
+      const lineCloseBtn = document.getElementById('lineCloseBtn');
+      const lineInstRow = document.getElementById('lineInstRow');
+      const lineWaveRow = document.getElementById('lineWaveRow');
+      const lineWaveVal = document.getElementById('lineWaveVal');
+      const lineTransSlider = document.getElementById('lineTransSlider');
+      const lineTransVal = document.getElementById('lineTransVal');
+      const lineGainSlider = document.getElementById('lineGainSlider');
+      const lineGainVal = document.getElementById('lineGainVal');
+      const linePanSlider = document.getElementById('linePanSlider');
+      const linePanVal = document.getElementById('linePanVal');
+      const lineToneSlider = document.getElementById('lineToneSlider');
+      const lineToneVal = document.getElementById('lineToneVal');
+      const lineDeleteBtn = document.getElementById('lineDeleteBtn');
+      const graphDrawer = document.getElementById('graphDrawer');
+      const graphToggleBtn = document.getElementById('graphToggleBtn');
+      const graphCloseBtn = document.getElementById('graphCloseBtn');
+      const rollAllBtn = document.getElementById('rollAllBtn');
+      const rollFxBtn = document.getElementById('rollFxBtn');
+      const rollEqBtn = document.getElementById('rollEqBtn');
+      const fxGraph = document.getElementById('fxGraph');
+      const fxGraphVal = document.getElementById('fxGraphVal');
+      const delayGraph = document.getElementById('delayGraph');
+      const delayGraphVal = document.getElementById('delayGraphVal');
+      const randomFxGraph = document.getElementById('randomFxGraph');
+      const randomFxVal = document.getElementById('randomFxVal');
+      const randomEqGraph = document.getElementById('randomEqGraph');
+      const randomEqVal = document.getElementById('randomEqVal');
       const filterSlider = document.getElementById('filterSlider');
       const filterVal = document.getElementById('filterVal');
       const masterVolSlider = document.getElementById('masterVolSlider');
@@ -3174,7 +3432,7 @@
           masterFilter = audioCtx.createBiquadFilter();
           masterFilter.type = 'lowpass';
           masterFilter.frequency.setValueAtTime(state.mixer.filterCutoff, audioCtx.currentTime);
-          masterFilter.Q.setValueAtTime(0.7, audioCtx.currentTime);
+          masterFilter.Q.setValueAtTime(state.mixer.filterQ === undefined ? 0.7 : state.mixer.filterQ, audioCtx.currentTime);
 
           masterGain = audioCtx.createGain();
           masterGain.gain.value = state.audioMuted ? 0 : state.mixer.masterVolume;
@@ -3284,8 +3542,8 @@
       }
 
       function computeSyncedDelayTime(bpm) {
-        const dotted8th = (60 / bpm) * 0.75;
-        return Math.max(0.12, Math.min(1.5, dotted8th));
+        const div = state.mixer.delayDiv === undefined ? 0.75 : state.mixer.delayDiv;
+        return Math.max(0.08, Math.min(1.5, (60 / bpm) * div));
       }
 
       function applyMixerToAudioGraph() {
@@ -3298,6 +3556,7 @@
         }
         if (masterFilter) {
           masterFilter.frequency.setTargetAtTime(state.mixer.filterCutoff, now, 0.03);
+          masterFilter.Q.setTargetAtTime(state.mixer.filterQ === undefined ? 0.7 : state.mixer.filterQ, now, 0.03);
         }
         if (reverbSend) {
           reverbSend.gain.setTargetAtTime(state.mixer.reverbMix, now, 0.03);
@@ -3398,13 +3657,33 @@
         return tR;
       }
 
-      function triggerSynthNote(instrument, freq) {
+      function lineOutput(dest, gain, pan) {
+        if (!audioCtx) return dest;
+        if ((gain === undefined || gain === 1) && !pan) return dest;
+        const g = audioCtx.createGain();
+        g.gain.value = Math.max(0, Math.min(2, gain === undefined ? 1 : gain));
+        if (pan && audioCtx.createStereoPanner) {
+          const p = audioCtx.createStereoPanner();
+          p.pan.value = Math.max(-1, Math.min(1, pan));
+          g.connect(p);
+          p.connect(dest);
+        } else {
+          g.connect(dest);
+        }
+        return g;
+      }
+
+      function triggerSynthNote(instrument, freq, line = {}) {
         if (state.audioMuted || !audioCtx || audioCtx.state !== 'running') return;
         const dest = instGains[instrument] || masterFilter;
         const now = audioCtx.currentTime;
         const channel = state.mixer.channels[instrument] || {};
-        const tone = channel.tone === undefined ? 0.5 : channel.tone;
-        const cfg = state.synth[instrument] || state.synth.pad;
+        let tone = channel.tone === undefined ? 0.5 : channel.tone;
+        if (typeof line.tone === 'number') tone = line.tone;
+        let cfg = state.synth[instrument] || state.synth.pad;
+        if (line.wave) cfg = { ...cfg, wave: line.wave };
+        if (line.transpose) freq = freq * Math.pow(2, line.transpose / 12);
+        const out = lineOutput(dest, line.gain, line.pan);
 
         if (instrument === 'pad') {
           const osc1 = audioCtx.createOscillator();
@@ -3430,7 +3709,7 @@
           osc1.connect(filter);
           osc2.connect(filter);
           filter.connect(env);
-          env.connect(dest);
+          env.connect(out);
 
           osc1.start(now);
           osc2.start(now);
@@ -3460,7 +3739,7 @@
           osc.connect(filter);
           osc2.connect(filter);
           filter.connect(env);
-          env.connect(dest);
+          env.connect(out);
 
           osc.start(now);
           osc2.start(now);
@@ -3493,7 +3772,7 @@
           triOsc.connect(triGain);
           triGain.connect(filter);
           filter.connect(env);
-          env.connect(dest);
+          env.connect(out);
 
           subOsc.start(now);
           triOsc.start(now);
@@ -3519,7 +3798,7 @@
           modulator.connect(modGain);
           modGain.connect(carrier.frequency);
           carrier.connect(env);
-          env.connect(dest);
+          env.connect(out);
 
           carrier.start(now);
           modulator.start(now);
@@ -3644,6 +3923,11 @@
           ownerName: localUser.name,
           instrument: inst,
           color,
+          gain: 1,
+          pan: 0,
+          transpose: 0,
+          wave: null,
+          tone: null,
           points: [createJellyPoint(normX, normY, true)],
           createdAt: Date.now(),
           lastTriggeredAt: 0,
@@ -4108,10 +4392,9 @@
         }
         if (state.tool === 'select') {
           state.selectedId = hit.id;
-          toggleTimeline(true);
-          renderTimeline();
-          renderInspector();
-          showToast('Clip selected in the timeline.', 'info', 1600);
+          toggleLine(true);
+          syncLineUI();
+          showToast('Line selected. Tweak this line only.', 'info', 1800);
           return;
         }
         state.selectedId = hit.id;
@@ -4651,6 +4934,11 @@
                 ...keep,
                 instrument: msg.stroke.instrument || keep.instrument,
                 color: msg.stroke.color || keep.color,
+                gain: msg.stroke.gain,
+                pan: msg.stroke.pan,
+                transpose: msg.stroke.transpose,
+                wave: msg.stroke.wave,
+                tone: msg.stroke.tone,
                 points: (msg.stroke.points || []).map((p) => createJellyPoint(p.x, p.y, false))
               };
               renderTimeline();
@@ -4675,6 +4963,11 @@
                 ownerName: msg.stroke.ownerName,
                 instrument: msg.stroke.instrument,
                 color: msg.stroke.color,
+                gain: msg.stroke.gain,
+                pan: msg.stroke.pan,
+                transpose: msg.stroke.transpose,
+                wave: msg.stroke.wave,
+                tone: msg.stroke.tone,
                 points: (msg.stroke.points || []).map((p) => createJellyPoint(p.x, p.y, false)),
                 createdAt: msg.stroke.createdAt,
                 lastTriggeredAt: 0,
@@ -4801,7 +5094,13 @@
         }
 
         impulseJellyStroke(stroke, normX, normY);
-        triggerSynthNote(stroke.instrument, note.freq);
+        triggerSynthNote(stroke.instrument, note.freq, {
+          gain: stroke.gain,
+          pan: stroke.pan,
+          transpose: stroke.transpose,
+          wave: stroke.wave,
+          tone: stroke.tone
+        });
 
         state.ripples.push({
           x: normX,
@@ -5324,6 +5623,8 @@
         if (next) {
           toggleTimeline(false);
           toggleSynth(false);
+          toggleLine(false);
+          toggleGraph(false);
         }
         mixerDrawer.classList.toggle('open', next);
         mixerToggleBtn.classList.toggle('active-mixer', next);
@@ -5346,6 +5647,8 @@
         else if (e.key === '4') selectInstrument('bell');
         else if (e.key.toLowerCase() === 'm') toggleMixer();
         else if (e.key.toLowerCase() === 'p') toggleSynth();
+        else if (e.key.toLowerCase() === 'g') toggleGraph();
+        else if (e.key.toLowerCase() === 'l' && state.selectedId) toggleLine();
         else if (e.key.toLowerCase() === 'z') {
           if (e.shiftKey) redoAction();
           else undoAction();
@@ -5511,7 +5814,9 @@
         state.mixer.reverbMix = 0.28;
         state.mixer.delayMix = 0.18;
         state.mixer.delayFeedback = 0.34;
+        state.mixer.delayDiv = 0.75;
         state.mixer.filterCutoff = 14000;
+        state.mixer.filterQ = 0.7;
         state.mixer.channels = {
           pad:   { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
           pluck: { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
@@ -5522,6 +5827,8 @@
         reverbSlider.value = 28; reverbVal.textContent = '28%';
         delaySlider.value = 18; delayVal.textContent = '18%';
         feedbackSlider.value = 34; feedbackVal.textContent = '34%';
+        state.mixer.delayDiv = 0.75;
+        state.mixer.filterQ = 0.7;
         filterSlider.value = 14000; filterVal.textContent = '14.0 kHz';
         masterVolSlider.value = 80; masterVolVal.textContent = '80%';
 
@@ -5689,6 +5996,11 @@
           instrument: s.instrument,
           color: s.color,
           createdAt: s.createdAt,
+          gain: s.gain,
+          pan: s.pan,
+          transpose: s.transpose,
+          wave: s.wave,
+          tone: s.tone,
           points: s.points.map((p) => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4) }))
         };
       }
@@ -5793,6 +6105,11 @@
             instrument: s.instrument,
             color: s.color,
             createdAt: s.createdAt,
+            gain: s.gain,
+            pan: s.pan,
+            transpose: s.transpose,
+            wave: s.wave,
+            tone: s.tone,
             points: s.points
               .filter((_, i) => i % step === 0 || i === s.points.length - 1)
               .map((p) => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4) }))
@@ -5808,6 +6125,11 @@
           instrument: s.instrument,
           color: s.color,
           createdAt: s.createdAt,
+          gain: s.gain,
+          pan: s.pan,
+          transpose: s.transpose,
+          wave: s.wave,
+          tone: s.tone,
           points: s.points.slice(0, limit).map((p) => ({ x: +p.x.toFixed(3), y: +p.y.toFixed(3) }))
         }));
       }
@@ -5826,7 +6148,9 @@
             reverbMix: state.mixer.reverbMix,
             delayMix: state.mixer.delayMix,
             delayFeedback: state.mixer.delayFeedback,
+            delayDiv: state.mixer.delayDiv,
             filterCutoff: state.mixer.filterCutoff,
+            filterQ: state.mixer.filterQ,
             channels: JSON.parse(JSON.stringify(state.mixer.channels))
           },
           parts: state.parts.slice(-8).map((p) => ({
@@ -5840,6 +6164,9 @@
           songMode: state.songMode,
           synth: JSON.parse(JSON.stringify(state.synth)),
           eq: { ...state.eq },
+          randomFx: state.randomFx.slice(),
+        randomEq: state.randomEq.slice(),
+          randomEq: state.randomEq.slice(),
           instrument: localUser.instrument,
           strokes: serializeStrokes(strokeLimit, 140)
         };
@@ -5928,7 +6255,9 @@
           state.mixer.reverbMix = data.mixer.reverbMix ?? state.mixer.reverbMix;
           state.mixer.delayMix = data.mixer.delayMix ?? state.mixer.delayMix;
           state.mixer.delayFeedback = data.mixer.delayFeedback ?? state.mixer.delayFeedback;
+          state.mixer.delayDiv = data.mixer.delayDiv ?? state.mixer.delayDiv;
           state.mixer.filterCutoff = data.mixer.filterCutoff ?? state.mixer.filterCutoff;
+          state.mixer.filterQ = data.mixer.filterQ ?? state.mixer.filterQ;
           Object.keys(state.mixer.channels).forEach((inst) => {
             const saved = data.mixer.channels[inst];
             if (saved) Object.assign(state.mixer.channels[inst], saved);
@@ -5981,8 +6310,15 @@
             }
           });
         }
+        if (Array.isArray(data.randomFx) && data.randomFx.length === 6) {
+          state.randomFx = data.randomFx.map((v) => Math.max(0, Math.min(1, Number(v) || 0)));
+        }
+        if (Array.isArray(data.randomEq) && data.randomEq.length === 5) {
+          state.randomEq = data.randomEq.map((v) => Math.max(0, Math.min(1, Number(v) || 0)));
+        }
         applyEqToAudioGraph();
         syncSynthUI();
+        if (graphDrawer.classList.contains('open')) drawGraphLab();
         if (data.bpm) setBpm(data.bpm, false);
         if (data.instrument && INSTRUMENTS[data.instrument]) {
           localUser.instrument = data.instrument;
@@ -6040,6 +6376,18 @@
         synthTab: state.synthTab,
         synth: JSON.parse(JSON.stringify(state.synth)),
         eq: { ...state.eq },
+        filterQ: state.mixer.filterQ,
+        delayDiv: state.mixer.delayDiv,
+        randomFx: state.randomFx.slice(),
+        randomEq: state.randomEq.slice(),
+        selectedLine: getSelectedStroke() ? {
+          id: state.selectedId,
+          gain: getSelectedStroke().gain,
+          pan: getSelectedStroke().pan,
+          transpose: getSelectedStroke().transpose,
+          wave: getSelectedStroke().wave,
+          tone: getSelectedStroke().tone
+        } : null,
         channels: JSON.parse(JSON.stringify(state.mixer.channels)),
         recording: !!mediaRecorder,
         history: historyStack.length,
@@ -6336,6 +6684,8 @@
         if (next) {
           toggleTimeline(false);
           toggleMixer(false);
+          toggleLine(false);
+          toggleGraph(false);
         }
         synthDrawer.classList.toggle('open', next);
         synthToggleBtn.classList.toggle('active-mouse', next);
@@ -6401,6 +6751,518 @@
 
       synthToggleBtn.addEventListener('click', () => toggleSynth());
       closeSynthBtn.addEventListener('click', () => toggleSynth(false));
+
+      /* --- Line editor: one line at a time ------------------- */
+      const LINE_WAVES = [{ key: '', label: 'Auto' }].concat(SYNTH_WAVES);
+      let lineEditPushedId = null;
+
+      function linePanLabel(pan) {
+        const p = Math.round((pan || 0) * 50);
+        if (p === 0) return 'Center';
+        return (p < 0 ? 'L' : 'R') + Math.abs(p);
+      }
+
+      function buildLineEditor() {
+        if (!lineDrawer) return;
+        lineInstRow.innerHTML = '';
+        Object.keys(INSTRUMENTS).forEach((key) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'wave-btn line-inst-btn';
+          btn.dataset.inst = key;
+          btn.textContent = { pad: 'Pad', pluck: 'Pluck', bass: 'Bass', bell: 'Bell' }[key] || key;
+          btn.addEventListener('click', () => {
+            const s = getSelectedStroke();
+            if (!s) return;
+            if (lineEditPushedId !== s.id) { pushHistory('line instrument'); lineEditPushedId = s.id; }
+            s.instrument = key;
+            s.color = INSTRUMENTS[key].color;
+            syncLineUI();
+            broadcastNet({ type: 'edit_stroke', stroke: cloneStrokeForNet(s) });
+            scheduleSave();
+            renderTimeline();
+            triggerSynthNote(key, mapYToNote(s.points[0].y).freq, {
+              gain: s.gain, pan: s.pan, transpose: s.transpose, wave: s.wave, tone: s.tone
+            });
+          });
+          lineInstRow.appendChild(btn);
+        });
+
+        lineWaveRow.innerHTML = '';
+        LINE_WAVES.forEach((wave) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'wave-btn line-wave-btn';
+          btn.dataset.wave = wave.key;
+          btn.textContent = wave.label;
+          btn.addEventListener('click', () => {
+            const s = getSelectedStroke();
+            if (!s) return;
+            if (lineEditPushedId !== s.id) { pushHistory('line wave'); lineEditPushedId = s.id; }
+            s.wave = wave.key || null;
+            syncLineUI();
+            broadcastNet({ type: 'edit_stroke', stroke: cloneStrokeForNet(s) });
+            scheduleSave();
+            if (s.wave) {
+              triggerSynthNote(s.instrument, mapYToNote(s.points[0].y).freq, {
+                gain: s.gain, pan: s.pan, transpose: s.transpose, wave: s.wave, tone: s.tone
+              });
+            }
+          });
+          lineWaveRow.appendChild(btn);
+        });
+      }
+
+      function syncLineUI() {
+        if (!lineDrawer) return;
+        const s = getSelectedStroke();
+        const inst = s ? s.instrument : null;
+        lineBadge.textContent = s
+          ? (s.ownerName || 'Line') + ' · ' + (INSTRUMENTS[inst] || { label: inst }).label + ' · ' + s.points.length + ' pts'
+          : 'Tap a line with Select';
+
+        lineInstRow.querySelectorAll('.line-inst-btn').forEach((b) => {
+          b.classList.toggle('active', !!s && b.dataset.inst === inst);
+        });
+        const waveKey = s && s.wave ? s.wave : '';
+        lineWaveRow.querySelectorAll('.line-wave-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.wave === waveKey);
+        });
+        lineWaveVal.textContent = waveKey ? waveLabel(waveKey) : 'Auto';
+
+        const trans = s && typeof s.transpose === 'number' ? s.transpose : 0;
+        const gainPct = s && typeof s.gain === 'number' ? Math.round(s.gain * 100) : 100;
+        const pan = s && typeof s.pan === 'number' ? s.pan : 0;
+        const tone = s && typeof s.tone === 'number' ? Math.round(s.tone * 100) : 50;
+
+        lineTransSlider.value = String(trans);
+        lineTransVal.textContent = (trans > 0 ? '+' : '') + trans + ' st';
+        lineGainSlider.value = String(gainPct);
+        lineGainVal.textContent = gainPct + '%';
+        linePanSlider.value = String(Math.round(pan * 50));
+        linePanVal.textContent = linePanLabel(pan);
+        lineToneSlider.value = String(tone);
+        lineToneVal.textContent = s && typeof s.tone === 'number' ? tone + '%' : 'Auto';
+      }
+
+      function lineValueEdit(key, value) {
+        const s = getSelectedStroke();
+        if (!s) {
+          showToast('Tap a line with the Select tool first.', 'warn', 2200);
+          return;
+        }
+        if (lineEditPushedId !== s.id) {
+          pushHistory('line tweak');
+          lineEditPushedId = s.id;
+        }
+        s[key] = value;
+        syncLineUI();
+        if (timelineDrawer.classList.contains('open')) renderTimeline();
+      }
+
+      function commitLineEdit() {
+        const s = getSelectedStroke();
+        lineEditPushedId = null;
+        if (!s) return;
+        broadcastNet({ type: 'edit_stroke', stroke: cloneStrokeForNet(s) });
+        scheduleSave();
+        if (timelineDrawer.classList.contains('open')) {
+          renderTimeline();
+          renderInspector();
+        }
+      }
+
+      lineTransSlider.addEventListener('input', (e) => lineValueEdit('transpose', Number(e.target.value)));
+      lineGainSlider.addEventListener('input', (e) => lineValueEdit('gain', Number(e.target.value) / 100));
+      linePanSlider.addEventListener('input', (e) => lineValueEdit('pan', Number(e.target.value) / 50));
+      lineToneSlider.addEventListener('input', (e) => lineValueEdit('tone', Number(e.target.value) / 100));
+      [lineTransSlider, lineGainSlider, linePanSlider, lineToneSlider].forEach((slider) => {
+        slider.addEventListener('change', commitLineEdit);
+        slider.addEventListener('pointerup', commitLineEdit);
+      });
+
+      linePlayBtn.addEventListener('click', () => {
+        const s = getSelectedStroke();
+        if (!s) return;
+        initAudioEngine();
+        const note = mapYToNote(s.points[Math.floor(s.points.length / 2)].y);
+        triggerSynthNote(s.instrument, note.freq, {
+          gain: s.gain, pan: s.pan, transpose: s.transpose, wave: s.wave, tone: s.tone
+        });
+      });
+
+      lineDeleteBtn.addEventListener('click', () => {
+        const s = getSelectedStroke();
+        if (!s) return;
+        lineEditPushedId = null;
+        deleteSelected();
+        syncLineUI();
+      });
+
+      lineCloseBtn.addEventListener('click', () => toggleLine(false));
+
+      function toggleLine(force = null) {
+        const next = force === null ? !lineDrawer.classList.contains('open') : !!force;
+        if (next) {
+          toggleTimeline(false);
+          toggleMixer(false);
+          toggleSynth(false);
+          toggleGraph(false);
+        }
+        lineDrawer.classList.toggle('open', next);
+        if (next) syncLineUI();
+      }
+
+      /* --- Graph lab: FX, delay and random shapes ------------ */
+      function graphGrid(canvas) {
+        const g = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        g.clearRect(0, 0, w, h);
+        g.strokeStyle = 'rgba(237, 231, 214, 0.10)';
+        g.lineWidth = 1;
+        for (let i = 1; i < 4; i++) {
+          const y = (h * i) / 4;
+          g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+        }
+        for (let i = 1; i < 6; i++) {
+          const x = (w * i) / 6;
+          g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+        }
+        return { g, w, h };
+      }
+
+      function fxResponse(width) {
+        const freqs = new Float32Array(width);
+        for (let i = 0; i < width; i++) freqs[i] = 20 * Math.pow(20000 / 20, i / (width - 1));
+        const mags = new Float32Array(width).fill(1);
+        try {
+          if (!eqCurveCtx) eqCurveCtx = new OfflineAudioContext(1, 128, 44100);
+          const lp = eqCurveCtx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = state.mixer.filterCutoff;
+          lp.Q.value = state.mixer.filterQ === undefined ? 0.7 : state.mixer.filterQ;
+          const m = new Float32Array(width);
+          const ph = new Float32Array(width);
+          lp.getFrequencyResponse(freqs, m, ph);
+          for (let i = 0; i < width; i++) mags[i] *= m[i];
+          EQ_BANDS.forEach((band) => {
+            const f = eqCurveCtx.createBiquadFilter();
+            f.type = band.shape;
+            f.frequency.value = band.freq;
+            f.Q.value = 0.9;
+            f.gain.value = Number(state.eq[band.key]) || 0;
+            const mb = new Float32Array(width);
+            const pb = new Float32Array(width);
+            f.getFrequencyResponse(freqs, mb, pb);
+            for (let i = 0; i < width; i++) mags[i] *= mb[i];
+          });
+        } catch (_) {}
+        return mags;
+      }
+
+      function drawFxGraph() {
+        if (!fxGraph) return;
+        const { g, w, h } = graphGrid(fxGraph);
+        const mags = fxResponse(w);
+        const yFor = (db) => h - ((Math.max(-30, Math.min(15, db)) + 30) / 45) * h;
+        const pts = [];
+        for (let i = 0; i < w; i++) {
+          pts.push([i, yFor(20 * Math.log10(Math.max(0.0001, mags[i])))]);
+        }
+        g.beginPath();
+        g.moveTo(0, h);
+        pts.forEach(([x, y]) => g.lineTo(x, y));
+        g.lineTo(w, h);
+        g.closePath();
+        g.fillStyle = 'rgba(168, 195, 155, 0.14)';
+        g.fill();
+        g.beginPath();
+        pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.strokeStyle = '#A8C39B';
+        g.lineWidth = 2;
+        g.stroke();
+
+        // Handle at the cutoff frequency.
+        const cutX = Math.round((Math.log(state.mixer.filterCutoff / 20) / Math.log(20000 / 20)) * (w - 1));
+        g.strokeStyle = 'rgba(237, 231, 214, 0.28)';
+        g.setLineDash([4, 4]);
+        g.beginPath(); g.moveTo(cutX, 0); g.lineTo(cutX, h); g.stroke();
+        g.setLineDash([]);
+        const cutY = pts[cutX] ? pts[cutX][1] : h / 2;
+        g.fillStyle = '#EDE7D6';
+        g.fillRect(cutX - 4, cutY - 4, 8, 8);
+
+        const hz = state.mixer.filterCutoff;
+        fxGraphVal.textContent = (hz >= 1000 ? (hz / 1000).toFixed(1) + ' kHz' : Math.round(hz) + ' Hz') +
+          ' · Q ' + (state.mixer.filterQ === undefined ? 0.7 : state.mixer.filterQ).toFixed(1);
+      }
+
+      function delayNoteName(div) {
+        if (div <= 0.32) return '1/16';
+        if (div <= 0.58) return '1/8';
+        if (div <= 0.82) return '1/8 dot';
+        if (div <= 1.08) return '1/4';
+        if (div <= 1.55) return '1/4 dot';
+        return '1/2';
+      }
+
+      function drawDelayGraph() {
+        if (!delayGraph) return;
+        const { g, w, h } = graphGrid(delayGraph);
+        const div = state.mixer.delayDiv === undefined ? 0.75 : state.mixer.delayDiv;
+        const fb = state.mixer.delayFeedback === undefined ? 0.34 : state.mixer.delayFeedback;
+        const mix = state.mixer.delayMix;
+        const beats = 8;
+        const bars = [];
+        for (let k = 0; k < 9; k++) {
+          const beat = k * div;
+          if (beat > beats) break;
+          const amp = Math.min(0.95, (0.3 + mix) * Math.pow(Math.max(0, Math.min(0.85, fb)), k));
+          bars.push({ x: (beat / beats) * w, amp });
+        }
+        g.strokeStyle = 'rgba(223, 192, 120, 0.42)';
+        g.lineWidth = 1;
+        bars.forEach((b) => {
+          g.beginPath();
+          g.moveTo(b.x, h);
+          g.lineTo(b.x, h - b.amp * h * 0.9);
+          g.stroke();
+        });
+        g.fillStyle = '#DFC078';
+        bars.forEach((b) => {
+          const y = h - b.amp * h * 0.9;
+          g.globalAlpha = 0.4 + Math.min(0.6, b.amp);
+          g.fillRect(b.x - 4, y - 3, 8, 6);
+        });
+        g.globalAlpha = 1;
+        g.beginPath();
+        bars.forEach((b, i) => {
+          const y = h - b.amp * h * 0.9;
+          if (i) g.lineTo(b.x, y); else g.moveTo(b.x, y);
+        });
+        g.strokeStyle = 'rgba(223, 192, 120, 0.75)';
+        g.lineWidth = 2;
+        g.stroke();
+        delayGraphVal.textContent = delayNoteName(div) + ' · ' + Math.round(fb * 100) + '%';
+      }
+
+      function drawRandomFxGraph() {
+        if (!randomFxGraph) return;
+        const { g, w, h } = graphGrid(randomFxGraph);
+        const vals = state.randomFx;
+        const labels = ['FLT', 'SPC', 'ECH', 'FBK', 'MID', 'TNE'];
+        const pts = vals.map((v, i) => [((i + 0.5) * w) / vals.length, h - (v * (h - 28)) - 14]);
+        g.beginPath();
+        g.moveTo(0, h);
+        pts.forEach(([x, y]) => g.lineTo(x, y));
+        g.lineTo(w, h);
+        g.closePath();
+        g.fillStyle = 'rgba(201, 138, 110, 0.16)';
+        g.fill();
+        g.beginPath();
+        pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.strokeStyle = '#C98A6E';
+        g.lineWidth = 2;
+        g.stroke();
+        g.font = '13px ui-monospace, monospace';
+        g.textAlign = 'center';
+        g.fillStyle = 'rgba(237, 231, 214, 0.55)';
+        pts.forEach(([x], i) => g.fillText(labels[i], x, h - 3));
+        g.fillStyle = '#EDE7D6';
+        pts.forEach(([x, y]) => g.fillRect(x - 4, y - 4, 8, 8));
+      }
+
+      function drawRandomEqGraph() {
+        if (!randomEqGraph) return;
+        const { g, w, h } = graphGrid(randomEqGraph);
+        const vals = state.randomEq;
+        const labels = ['L', 'LM', 'M', 'HM', 'H'];
+        const yFor = (db) => h / 2 - (db / 12) * (h / 2 - 16);
+        const pts = vals.map((v, i) => {
+          const band = EQ_BANDS[i];
+          const x = (Math.log(band.freq / 30) / Math.log(20000 / 30)) * (w - 1);
+          return [x, yFor((v * 2 - 1) * 12)];
+        });
+        g.beginPath();
+        g.moveTo(0, h / 2);
+        pts.forEach(([x, y]) => g.lineTo(x, y));
+        g.lineTo(w, h / 2);
+        g.strokeStyle = '#ADA8D4';
+        g.lineWidth = 2;
+        g.stroke();
+        g.fillStyle = 'rgba(173, 168, 212, 0.14)';
+        g.fill();
+        g.font = '13px ui-monospace, monospace';
+        g.textAlign = 'center';
+        g.fillStyle = 'rgba(237, 231, 214, 0.55)';
+        pts.forEach(([x], i) => g.fillText(labels[i], x, h - 3));
+        g.fillStyle = '#EDE7D6';
+        pts.forEach(([x, y]) => g.fillRect(x - 4, y - 4, 8, 8));
+      }
+
+      function randomFxLegend() {
+        const [f, s, e, fb, mid, tn] = state.randomFx;
+        const hz = Math.round(300 * Math.pow(16000 / 300, f));
+        return 'Filter ' + (hz >= 1000 ? (hz / 1000).toFixed(1) + 'k' : hz) +
+          ' · Space ' + Math.round(s * 80) + '% · Echo ' + Math.round(e * 70) + '% · Feed ' +
+          Math.round(fb * 85) + '% · Mid ' + Math.round((mid * 2 - 1) * 12) + ' · Tone ' + Math.round(tn * 100) + '%';
+      }
+
+      function randomEqLegend() {
+        return state.randomEq.map((v, i) => EQ_BANDS[i].label + ' ' + Math.round((v * 2 - 1) * 12)).join(' · ');
+      }
+
+      function applyRandomFx() {
+        const [f, s, e, fb, mid, tn] = state.randomFx;
+        state.mixer.filterCutoff = Math.round(300 * Math.pow(16000 / 300, f));
+        state.mixer.reverbMix = s * 0.8;
+        state.mixer.delayMix = e * 0.7;
+        state.mixer.delayFeedback = fb * 0.85;
+        state.eq.mid = Math.round((mid * 2 - 1) * 12);
+        Object.values(state.mixer.channels).forEach((ch) => { ch.tone = tn; });
+        syncMixerUI();
+        applyEqToAudioGraph();
+        applyMixerToAudioGraph();
+        scheduleSave();
+        drawFxGraph();
+        drawDelayGraph();
+        drawRandomEqGraph();
+        randomFxVal.textContent = randomFxLegend();
+        randomEqVal.textContent = randomEqLegend();
+      }
+
+      function applyRandomEq() {
+        EQ_BANDS.forEach((band, i) => {
+          state.eq[band.key] = Math.round((state.randomEq[i] * 2 - 1) * 12);
+        });
+        applyEqToAudioGraph();
+        syncEqUI();
+        scheduleSave();
+        drawFxGraph();
+        randomEqVal.textContent = randomEqLegend();
+      }
+
+      function rollRandomFx() {
+        state.randomFx = state.randomFx.map(() => +(0.08 + Math.random() * 0.84).toFixed(2));
+        drawRandomFxGraph();
+        applyRandomFx();
+        showToast('Random FX shape applied', 'info', 1800);
+      }
+
+      function rollRandomEq() {
+        state.randomEq = state.randomEq.map(() => +(0.08 + Math.random() * 0.84).toFixed(2));
+        drawRandomEqGraph();
+        applyRandomEq();
+        showToast('Random EQ shape applied', 'info', 1800);
+      }
+
+      function drawGraphLab() {
+        drawFxGraph();
+        drawDelayGraph();
+        drawRandomFxGraph();
+        drawRandomEqGraph();
+        randomFxVal.textContent = randomFxLegend();
+        randomEqVal.textContent = randomEqLegend();
+      }
+
+      function graphPoint(canvas, e) {
+        const r = canvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+          y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+        };
+      }
+
+      function dragCanvas(canvas, onMove) {
+        let active = false;
+        const use = (e) => onMove(graphPoint(canvas, e));
+        canvas.addEventListener('pointerdown', (e) => {
+          active = true;
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+          use(e);
+        });
+        canvas.addEventListener('pointermove', (e) => { if (active) use(e); });
+        const stop = () => { active = false; };
+        canvas.addEventListener('pointerup', stop);
+        canvas.addEventListener('pointercancel', stop);
+      }
+
+      dragCanvas(fxGraph, (p) => {
+        initAudioEngine();
+        state.mixer.filterCutoff = Math.round(20 * Math.pow(20000 / 20, p.x) / 10) * 10;
+        state.mixer.filterCutoff = Math.max(200, Math.min(18000, state.mixer.filterCutoff));
+        state.mixer.filterQ = +(0.3 + (1 - p.y) * 9).toFixed(2);
+        syncMixerUI();
+        applyMixerToAudioGraph();
+        drawFxGraph();
+        scheduleSave();
+      });
+
+      dragCanvas(delayGraph, (p) => {
+        initAudioEngine();
+        state.mixer.delayDiv = +(0.2 + p.x * 1.6).toFixed(2);
+        state.mixer.delayFeedback = +((1 - p.y) * 0.85).toFixed(2);
+        feedbackSlider.value = String(Math.round(state.mixer.delayFeedback * 100));
+        feedbackVal.textContent = Math.round(state.mixer.delayFeedback * 100) + '%';
+        applyMixerToAudioGraph();
+        drawDelayGraph();
+        scheduleSave();
+      });
+
+      dragCanvas(randomFxGraph, (p) => {
+        const count = state.randomFx.length;
+        const idx = Math.max(0, Math.min(count - 1, Math.floor(p.x * count)));
+        state.randomFx[idx] = +Math.max(0.03, Math.min(0.97, 1 - (p.y * 0.94 + 0.03))).toFixed(2);
+        drawRandomFxGraph();
+        applyRandomFx();
+      });
+
+      dragCanvas(randomEqGraph, (p) => {
+        let best = 0;
+        let bestDist = Infinity;
+        state.randomEq.forEach((v, i) => {
+          const band = EQ_BANDS[i];
+          const bx = Math.log(band.freq / 30) / Math.log(20000 / 30);
+          const d = Math.abs(bx - p.x);
+          if (d < bestDist) { bestDist = d; best = i; }
+        });
+        state.randomEq[best] = +Math.max(0.03, Math.min(0.97, 1 - (p.y * 0.94 + 0.03))).toFixed(2);
+        drawRandomEqGraph();
+        applyRandomEq();
+      });
+
+      rollFxBtn.addEventListener('click', rollRandomFx);
+      rollEqBtn.addEventListener('click', rollRandomEq);
+      rollAllBtn.addEventListener('click', () => {
+        state.randomFx = state.randomFx.map(() => +(0.08 + Math.random() * 0.84).toFixed(2));
+        state.randomEq = state.randomEq.map(() => +(0.08 + Math.random() * 0.84).toFixed(2));
+        drawRandomFxGraph();
+        drawRandomEqGraph();
+        applyRandomFx();
+        applyRandomEq();
+        showToast('Random FX and EQ shapes applied', 'success', 2000);
+      });
+
+      function toggleGraph(force = null) {
+        const next = force === null ? !graphDrawer.classList.contains('open') : !!force;
+        if (next) {
+          toggleTimeline(false);
+          toggleMixer(false);
+          toggleSynth(false);
+          toggleLine(false);
+        }
+        graphDrawer.classList.toggle('open', next);
+        graphToggleBtn.classList.toggle('active-mouse', next);
+        graphToggleBtn.setAttribute('aria-pressed', String(next));
+        if (next) {
+          initAudioEngine();
+          drawGraphLab();
+        }
+      }
+
+      graphToggleBtn.addEventListener('click', () => toggleGraph());
+      graphCloseBtn.addEventListener('click', () => toggleGraph(false));
 
       /* --- Two hands ----------------------------------------- */
       function setTwoHandMode(on) {
@@ -7043,6 +7905,7 @@
       function refreshTimelineViews() {
         renderTimeline();
         renderInspector();
+        if (lineDrawer.classList.contains('open')) syncLineUI();
       }
 
       /* --- Drum clock ---------------------------------------- */
@@ -7454,6 +8317,7 @@
             renderInspector();
             renderDrumMix();
             renderSong();
+            scheduleSave();
             showToast('File opened. Keep working on it.', 'success', 3000);
           } catch (_) {
             showToast('Could not read this file.', 'error', 3200);
@@ -7585,6 +8449,7 @@
 
         tlInspector.append(
           info,
+          makeBtn('Edit line', 'Tweak the sound of this line', () => toggleLine(true)),
           makeBtn('Tidy', 'Snap this clip to the beat grid', tidySelected),
           makeBtn('Copy', 'Duplicate this clip', duplicateSelected),
           makeBtn('Delete', 'Delete this clip', deleteSelected)
@@ -7785,6 +8650,8 @@
         if (next) {
           toggleMixer(false);
           toggleSynth(false);
+          toggleLine(false);
+          toggleGraph(false);
           renderTimeline();
           renderDrums();
           renderDrumMix();
@@ -7884,6 +8751,13 @@
         check('five eq bands exist', document.querySelectorAll('#eqBands .eq-band').length === 5);
         check('every synth voice has a wave', Object.values(state.synth).every((v) => typeof v.wave === 'string'));
         check('eq has five bands', ['low', 'lowMid', 'mid', 'highMid', 'high'].every((k) => typeof state.eq[k] === 'number'));
+        check('line editor exists', !!document.getElementById('lineDrawer'));
+        check('line editor has four instruments', document.querySelectorAll('#lineInstRow .line-inst-btn').length === 4);
+        check('line editor has five wave choices', document.querySelectorAll('#lineWaveRow .line-wave-btn').length === 5);
+        check('graph lab exists', !!document.getElementById('graphDrawer'));
+        check('graph lab has four graphs', document.querySelectorAll('#graphDrawer .graph-canvas').length === 4);
+        check('random graphs have points', state.randomFx.length === 6 && state.randomEq.length === 5);
+        check('delay division is a number', typeof state.mixer.delayDiv === 'number' && typeof state.mixer.filterQ === 'number');
         check('every bar has a drum pattern', state.drumBars.length >= state.loopBars);
         check('pan and send exist on every channel', Object.values(state.mixer.channels).every((ch) => typeof ch.pan === 'number' && typeof ch.send === 'number'));
         check('three canvas tools exist', ['draw', 'select', 'erase'].every((t) => !!document.getElementById('tool' + t.charAt(0).toUpperCase() + t.slice(1) + 'Btn')));
@@ -7971,9 +8845,11 @@
       buildSynthTabs();
       buildWaveRow();
       buildEqBands();
+      buildLineEditor();
       updateTuningUI();
       syncMixerUI();
       syncSynthUI();
+      syncLineUI();
       renderDrumMix();
       renderSong();
       updateTrackingChip();
