@@ -1256,6 +1256,129 @@
     /* =========================================================
        TIMELINE: clips, transport and drums
        ========================================================= */
+    /* =========================================================
+       SYNTH PLUGIN DRAWER
+       ========================================================= */
+    .synth-drawer {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      width: min(820px, calc(100vw - 28px));
+      max-height: calc(100vh - 160px);
+      overflow-y: auto;
+      z-index: 31;
+      border-radius: 5px;
+      padding: 16px 18px;
+      background: var(--ink-2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s var(--ease), transform 0.24s var(--ease);
+    }
+    .synth-drawer.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .synth-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+    .synth-tab {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--paper-faint);
+      border-radius: 3px;
+      padding: 6px 14px;
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .synth-tab.active {
+      border-color: var(--paper);
+      color: var(--paper);
+      background: rgba(237, 231, 214, 0.07);
+    }
+    .synth-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 14px;
+    }
+    .wave-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .wave-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--paper-dim);
+      border-radius: 3px;
+      padding: 11px 4px;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+    .wave-btn.active {
+      border-color: var(--sage);
+      color: var(--paper);
+      background: rgba(168, 195, 155, 0.12);
+    }
+    .env-heading { margin-top: 5px; }
+    .eq-section { gap: 9px; }
+    .eq-curve {
+      display: block;
+      width: 100%;
+      height: 108px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: rgba(237, 231, 214, 0.03);
+    }
+    .eq-bands {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .eq-band {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .eq-band-fader {
+      height: 98px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .eq-band input[type="range"].vertical-fader { width: 88px; }
+    .eq-band-label {
+      font-family: var(--mono);
+      font-size: 0.46rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--paper-faint);
+      white-space: nowrap;
+    }
+    .eq-band-val {
+      font-family: var(--mono);
+      font-size: 0.52rem;
+      color: var(--paper-dim);
+    }
+    .eq-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
     .timeline-drawer {
       position: fixed;
       left: 50%;
@@ -1285,6 +1408,7 @@
       align-items: baseline;
       justify-content: space-between;
       gap: 10px;
+      flex-wrap: wrap;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--line);
     }
@@ -1309,7 +1433,7 @@
       color: var(--paper-faint);
     }
 
-    .tl-actions { display: flex; gap: 5px; }
+    .tl-actions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
 
     .tl-toolbar {
       display: flex;
@@ -1520,6 +1644,94 @@
     }
     .btn.recording { border-color: var(--rose); color: var(--rose); }
 
+    /* Drum mixer: one compact row per voice */
+    .tl-drum-mix {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .tl-drum-mix-rows { display: flex; flex-direction: column; gap: 4px; }
+    .tl-dmix-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+    .tl-dmix-name {
+      font-family: var(--mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--paper-dim);
+    }
+    .tl-dmix-slider { width: 100% !important; height: 14px; }
+    .tl-dmix-head span {
+      font-family: var(--mono);
+      font-size: 0.46rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--paper-faint);
+    }
+
+    /* Song: drawings as parts, played in an order */
+    .tl-song {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .tl-song-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tl-parts, .tl-order { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .tl-parts .chip-btn, .tl-order .chip-btn { flex: 0 0 auto; min-width: 34px; }
+    .tl-part { display: inline-flex; }
+    .tl-part-load { border-radius: 3px 0 0 3px; }
+    .tl-part-add, .tl-part-del {
+      appearance: none;
+      border: 1px solid var(--line);
+      border-left: 0;
+      background: transparent;
+      color: var(--paper-faint);
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      padding: 5px 6px;
+      cursor: pointer;
+    }
+    .tl-part-del { border-radius: 0 3px 3px 0; }
+    .tl-part-add:hover, .tl-part-del:hover { color: var(--paper); border-color: var(--line-2); }
+    .tl-song-hint { font-family: var(--mono); font-size: 0.52rem; color: var(--paper-faint); }
+    .tl-order-chip.active { border-color: var(--rose); color: var(--paper); }
+
+    /* FX preset bank */
+    .fx-section { margin-top: 14px; }
+    .fx-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .fx-preset {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--paper-dim);
+      font-family: var(--mono);
+      font-size: 0.56rem;
+      letter-spacing: 0.03em;
+      padding: 7px 3px;
+      border-radius: 3px;
+      cursor: pointer;
+      text-align: center;
+      transition: color 0.12s var(--ease), border-color 0.12s var(--ease);
+    }
+    .fx-preset:hover { color: var(--paper); border-color: var(--paper); }
+    .fx-preset.active { color: var(--paper); border-color: var(--paper); background: rgba(237, 231, 214, 0.07); }
+    .fx-preset.wild { border-style: dashed; }
+    .fx-preset.wild:hover { border-color: var(--rose); }
+
     /* The timeline has its own space: hide the first loop card behind it. */
     body:has(.timeline-drawer.open) .guide-card { display: none; }
 
@@ -1529,6 +1741,11 @@
       .tl-lane-label { width: 42px; font-size: 0.46rem; }
       .tl-group.tl-right { margin-left: 0; }
       .tl-inspector { font-size: 0.5rem; }
+      .fx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .tl-dmix-row { grid-template-columns: 42px 1fr 1fr; gap: 5px; }
+      .synth-drawer { bottom: 96px; width: calc(100vw - 16px); padding: 12px; max-height: calc(100vh - 170px); }
+      .synth-grid { grid-template-columns: 1fr; }
+      .eq-curve { height: 92px; }
     }
 
     /* =========================================================
@@ -2027,12 +2244,8 @@
           <div class="tune-row-top">
             <label for="moodSelect">Mood</label>
           </div>
-          <select id="moodSelect" class="select-input">
+          <select id="moodSelect" class="select-input" aria-label="Mood">
             <option value="">Custom</option>
-            <option value="bloom">Bloom · warm pentatonic</option>
-            <option value="drift">Drift · lydian haze</option>
-            <option value="ritual">Ritual · dorian pulse</option>
-            <option value="glass">Glass · minor sparkle</option>
           </select>
         </div>
 
@@ -2040,12 +2253,8 @@
           <div class="tune-row-top">
             <label for="scaleSelect">Scale</label>
           </div>
-          <select id="scaleSelect" class="select-input">
+          <select id="scaleSelect" class="select-input" aria-label="Scale">
             <option value="pent_maj">Major Pentatonic</option>
-            <option value="pent_min">Minor Pentatonic</option>
-            <option value="lydian">Lydian (Dreamy)</option>
-            <option value="dorian">Dorian (Groove)</option>
-            <option value="major">Major (Diatonic)</option>
           </select>
         </div>
 
@@ -2203,6 +2412,14 @@
 
         <div class="tune-row">
           <div class="tune-row-top">
+            <span>Echo Feedback</span>
+            <span id="feedbackVal" class="tune-val">34%</span>
+          </div>
+          <input id="feedbackSlider" class="mixer-slider" type="range" min="0" max="85" value="34" />
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top">
             <span>Master Filter</span>
             <span id="filterVal" class="tune-val">14.0 kHz</span>
           </div>
@@ -2218,7 +2435,91 @@
         </div>
       </div>
     </div>
+
+    <div class="mixer-section fx-section">
+      <div class="section-heading">
+        <span>FX Presets</span>
+        <span class="section-tag">25 SPACES · 13 WILD</span>
+      </div>
+      <div id="fxPresetGrid" class="fx-grid" role="group" aria-label="FX presets"></div>
+    </div>
       </section>
+
+  <!-- Synth plugin: oscillator, envelope and master equaliser -->
+  <section id="synthDrawer" class="synth-drawer glass" aria-label="Synth plugin and equaliser">
+    <div class="mixer-header">
+      <div class="mixer-title-wrap">
+        <span class="mixer-title">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M2 12c2.5 0 2.5-7 5-7s2.5 14 5 14 2.5-14 5-14 2.5 7 5 7"/></svg>
+          Synth Plugin
+        </span>
+        <span id="synthBadge" class="mixer-key-pill">Pad · Triangle · 8 ct</span>
+      </div>
+      <div class="mixer-header-actions">
+        <button id="resetSynthBtn" class="btn btn-xs" title="Reset this voice and the equaliser">Reset</button>
+        <button id="closeSynthBtn" class="btn btn-xs" title="Close synth plugin (P)">Done</button>
+      </div>
+    </div>
+
+    <div id="synthTabs" class="synth-tabs" role="tablist" aria-label="Synth voice"></div>
+
+    <div class="synth-grid">
+      <div class="mixer-section">
+        <div class="section-heading">
+          <span>Oscillator</span>
+          <span id="synthVoiceTag" class="section-tag">PAD</span>
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top"><span>Wave shape</span></div>
+          <div id="waveRow" class="wave-row" role="group" aria-label="Wave shape"></div>
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top">
+            <span>Detune</span>
+            <span id="detuneVal" class="tune-val">8 ct</span>
+          </div>
+          <input id="detuneSlider" class="mixer-slider" type="range" min="0" max="40" step="1" value="8" />
+        </div>
+
+        <div class="section-heading env-heading">
+          <span>Amp Envelope</span>
+          <span class="section-tag">A · D · S · R</span>
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top"><span>Attack</span><span id="attackVal" class="tune-val">80 ms</span></div>
+          <input id="attackSlider" class="mixer-slider" type="range" min="0" max="1500" step="5" value="80" />
+        </div>
+        <div class="tune-row">
+          <div class="tune-row-top"><span>Decay</span><span id="decayVal" class="tune-val">350 ms</span></div>
+          <input id="decaySlider" class="mixer-slider" type="range" min="20" max="1500" step="5" value="350" />
+        </div>
+        <div class="tune-row">
+          <div class="tune-row-top"><span>Sustain</span><span id="sustainVal" class="tune-val">55%</span></div>
+          <input id="sustainSlider" class="mixer-slider" type="range" min="0" max="100" step="1" value="55" />
+        </div>
+        <div class="tune-row">
+          <div class="tune-row-top"><span>Release</span><span id="releaseVal" class="tune-val">900 ms</span></div>
+          <input id="releaseSlider" class="mixer-slider" type="range" min="40" max="3000" step="10" value="900" />
+        </div>
+      </div>
+
+      <div class="mixer-section eq-section">
+        <div class="section-heading">
+          <span>Equaliser</span>
+          <span class="section-tag">MASTER · 5 BANDS</span>
+        </div>
+        <canvas id="eqCurve" class="eq-curve" width="640" height="200" aria-hidden="true"></canvas>
+        <div id="eqBands" class="eq-bands"></div>
+        <div class="eq-actions">
+          <button id="eqFlatBtn" class="btn btn-xs" type="button">Flat</button>
+          <span id="eqReadout" class="tune-val">Flat · 0 dB</span>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Timeline: clips, transport and drums -->
   <section id="timelineDrawer" class="timeline-drawer glass" aria-label="Timeline, clips and drums">
@@ -2228,6 +2529,9 @@
         <span id="tlStatus" class="tl-status">2 bars · 110 BPM</span>
       </div>
       <div class="tl-actions">
+        <button id="tlExportBtn" class="btn btn-xs" type="button" title="Save this session to a file">Save file</button>
+        <button id="tlImportBtn" class="btn btn-xs" type="button" title="Open a saved session file">Open file</button>
+        <input id="tlImportFile" type="file" accept=".json,application/json" hidden />
         <button id="tlRecBtn" class="btn btn-xs" aria-pressed="false" title="Record this session as a video file">Rec</button>
         <button id="tlPlayBtn" class="btn btn-xs" aria-pressed="true">Pause</button>
         <button id="tlCloseBtn" class="btn btn-xs">Done</button>
@@ -2264,6 +2568,28 @@
     <div id="tlInspector" class="tl-inspector">Tap a clip to edit it.</div>
     <div id="tlDrumBars" class="tl-drumbar" role="group" aria-label="Drum pattern bar"></div>
     <div id="tlDrums" class="tl-drums"></div>
+
+    <div class="tl-drum-mix">
+      <div class="section-heading">
+        <span>Drum Mix</span>
+        <span class="section-tag">LEVEL · PAN</span>
+      </div>
+      <div id="tlDrumMixRows" class="tl-drum-mix-rows"></div>
+    </div>
+
+    <div class="tl-song">
+      <div class="section-heading">
+        <span>Song</span>
+        <span class="section-tag">PARTS · ORDER</span>
+      </div>
+      <div class="tl-song-actions">
+        <button id="tlCapturePart" class="btn btn-xs" type="button" title="Save the current drawing and drums as a part">+ Part</button>
+        <button id="tlSongPlay" class="btn btn-xs" type="button" aria-pressed="false" title="Play the parts in order">Play order</button>
+        <button id="tlSongClear" class="btn btn-xs" type="button" title="Remove the play order">Clear order</button>
+      </div>
+      <div id="tlParts" class="tl-parts"></div>
+      <div id="tlOrder" class="tl-order"></div>
+    </div>
   </section>
 
   <!-- Bottom Segmented Control Island -->
@@ -2318,6 +2644,11 @@
         <button id="mixerToggleBtn" class="btn" title="Open Studio Mixer & Tuning (Key M)">
           <svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
           <span>Mixer</span>
+        </button>
+
+        <button id="synthToggleBtn" class="btn" title="Open Synth Plugin &amp; EQ (Key P)">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M2 12c2.5 0 2.5-7 5-7s2.5 14 5 14 2.5-14 5-14 2.5 7 5 7"/></svg>
+          <span>Synth</span>
         </button>
 
         <button id="undoBtn" class="btn" title="Undo (Z)">
@@ -2425,12 +2756,34 @@
 
       const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
+      /* 25 scales. Thirteen are wild, twelve are clear. */
       const SCALES = {
-        pent_maj: { label: 'Maj Pentatonic', midis: [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84] },
-        pent_min: { label: 'Min Pentatonic', midis: [60, 63, 65, 67, 70, 72, 75, 77, 79, 82, 84] },
-        lydian:   { label: 'Lydian',         midis: [60, 62, 64, 66, 67, 69, 71, 72, 74, 76, 78, 79, 81, 83, 84] },
-        dorian:   { label: 'Dorian',         midis: [60, 62, 63, 65, 67, 69, 70, 72, 74, 75, 77, 79, 81, 82, 84] },
-        major:    { label: 'Major',          midis: [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84] }
+        major:          { label: 'Major',             midis: [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84] },
+        aeolian:        { label: 'Natural Minor',     midis: [60, 62, 63, 65, 67, 68, 70, 72, 74, 75, 77, 79, 80, 82, 84] },
+        dorian:         { label: 'Dorian',            midis: [60, 62, 63, 65, 67, 69, 70, 72, 74, 75, 77, 79, 81, 82, 84] },
+        phrygian:       { label: 'Phrygian',          midis: [60, 61, 63, 65, 67, 68, 70, 72, 73, 75, 77, 79, 80, 82, 84] },
+        lydian:         { label: 'Lydian',            midis: [60, 62, 64, 66, 67, 69, 71, 72, 74, 76, 78, 79, 81, 83, 84] },
+        mixolydian:     { label: 'Mixolydian',        midis: [60, 62, 64, 65, 67, 69, 70, 72, 74, 76, 77, 79, 81, 82, 84] },
+        locrian:        { label: 'Locrian',           midis: [60, 61, 63, 65, 66, 68, 70, 72, 73, 75, 77, 78, 80, 82, 84] },
+        pent_maj:       { label: 'Major Pentatonic',  midis: [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84] },
+        pent_min:       { label: 'Minor Pentatonic',  midis: [60, 63, 65, 67, 70, 72, 75, 77, 79, 82, 84] },
+        harmonic_major: { label: 'Harmonic Major',    midis: [60, 62, 64, 65, 67, 68, 71, 72, 74, 76, 77, 79, 80, 83, 84] },
+        melodic_min:    { label: 'Melodic Minor',     midis: [60, 62, 63, 65, 67, 69, 71, 72, 74, 75, 77, 79, 81, 83, 84] },
+        lydian_dom:     { label: 'Lydian Dominant',   midis: [60, 62, 64, 66, 67, 69, 70, 72, 74, 76, 78, 79, 81, 82, 84] },
+
+        whole_tone:     { label: 'Whole Tone',        wild: true, midis: [60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84] },
+        octatonic:      { label: 'Octatonic',         wild: true, midis: [60, 61, 63, 64, 66, 67, 69, 70, 72, 73, 75, 76, 78, 79, 81, 82, 84] },
+        hungarian_min:  { label: 'Hungarian Minor',   wild: true, midis: [60, 62, 63, 66, 67, 68, 71, 72, 74, 75, 78, 79, 80, 83, 84] },
+        double_harm:    { label: 'Double Harmonic',   wild: true, midis: [60, 61, 64, 65, 67, 68, 71, 72, 73, 76, 77, 79, 80, 83, 84] },
+        phrygian_dom:   { label: 'Phrygian Dominant', wild: true, midis: [60, 61, 64, 65, 67, 68, 70, 72, 73, 76, 77, 79, 80, 82, 84] },
+        enigmatic:      { label: 'Enigmatic',         wild: true, midis: [60, 61, 64, 66, 68, 70, 71, 72, 73, 76, 78, 80, 82, 83, 84] },
+        lydian_aug:     { label: 'Lydian Augmented',  wild: true, midis: [60, 62, 64, 66, 68, 69, 71, 72, 74, 76, 78, 80, 81, 83, 84] },
+        neapolitan:     { label: 'Neapolitan Major',  wild: true, midis: [60, 61, 63, 65, 67, 69, 71, 72, 73, 75, 77, 79, 81, 83, 84] },
+        persian:        { label: 'Persian',           wild: true, midis: [60, 61, 64, 65, 66, 68, 71, 72, 73, 76, 77, 78, 80, 83, 84] },
+        iwato:          { label: 'Iwato',             wild: true, midis: [60, 61, 65, 67, 68, 72, 73, 77, 79, 80, 84] },
+        pelog:          { label: 'Pelog',             wild: true, midis: [60, 61, 63, 67, 68, 72, 73, 75, 79, 80, 84] },
+        blues:          { label: 'Blue Notes',        wild: true, midis: [60, 63, 64, 66, 67, 70, 72, 73, 75, 76, 78, 79, 82, 84] },
+        harmonic_min:   { label: 'Harmonic Minor',    wild: true, midis: [60, 62, 63, 65, 67, 68, 71, 72, 74, 75, 77, 79, 80, 83, 84] }
       };
 
       const INSTRUMENTS = {
@@ -2441,6 +2794,26 @@
       };
 
       const RANDOM_NAMES = ['Drift', 'Echo', 'Nova', 'Pulse', 'Aura', 'Vega', 'Lyra', 'Flux', 'Zephyr', 'Prism'];
+
+      const SYNTH_DEFAULTS = {
+        pad:   { wave: 'triangle', detune: 8, attack: 0.08, decay: 0.35, sustain: 0.55, release: 0.90 },
+        pluck: { wave: 'sawtooth', detune: 6, attack: 0.006, decay: 0.19, sustain: 0.12, release: 0.34 },
+        bass:  { wave: 'triangle', detune: 4, attack: 0.015, decay: 0.22, sustain: 0.45, release: 0.55 },
+        bell:  { wave: 'sine',     detune: 3, attack: 0.005, decay: 0.28, sustain: 0.10, release: 1.15 }
+      };
+      const SYNTH_WAVES = [
+        { key: 'sine', label: 'Sine' },
+        { key: 'triangle', label: 'Tri' },
+        { key: 'sawtooth', label: 'Saw' },
+        { key: 'square', label: 'Square' }
+      ];
+      const EQ_BANDS = [
+        { key: 'low', label: 'Low', hz: '90', shape: 'lowshelf', freq: 90 },
+        { key: 'lowMid', label: 'Low-Mid', hz: '320', shape: 'peaking', freq: 320 },
+        { key: 'mid', label: 'Mid', hz: '1k', shape: 'peaking', freq: 1000 },
+        { key: 'highMid', label: 'High-Mid', hz: '3.2k', shape: 'peaking', freq: 3200 },
+        { key: 'high', label: 'High', hz: '10k', shape: 'highshelf', freq: 10000 }
+      ];
 
       /* Cut-outs from the sticker sheet. One face per moment. */
       const STICKERS = {
@@ -2516,6 +2889,16 @@
         snap: 0,
         metro: false,
         drumVolume: 0.7,
+        drumMix: {
+          kick:  { vol: 0.95, pan: 0 },
+          snare: { vol: 0.80, pan: 0 },
+          hat:   { vol: 0.60, pan: 0.20 },
+          clap:  { vol: 0.70, pan: -0.15 }
+        },
+        parts: [],
+        songOrder: [],
+        songMode: false,
+        songIndex: 0,
         selectedId: null,
         tool: 'draw',
         drumEditBar: 0,
@@ -2531,6 +2914,7 @@
           masterVolume: 0.80,
           reverbMix: 0.28,
           delayMix: 0.18,
+          delayFeedback: 0.34,
           filterCutoff: 14000,
           channels: {
             pad:   { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
@@ -2538,7 +2922,11 @@
             bass:  { volume: 0.90, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
             bell:  { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 }
           }
-        }
+        },
+
+        synthTab: 'pad',
+        synth: JSON.parse(JSON.stringify(SYNTH_DEFAULTS)),
+        eq: { low: 0, lowMid: 0, mid: 0, highMid: 0, high: 0 }
       };
 
       /* =========================================================
@@ -2592,6 +2980,31 @@
       const reverbVal = document.getElementById('reverbVal');
       const delaySlider = document.getElementById('delaySlider');
       const delayVal = document.getElementById('delayVal');
+      const feedbackSlider = document.getElementById('feedbackSlider');
+      const feedbackVal = document.getElementById('feedbackVal');
+      const fxPresetGrid = document.getElementById('fxPresetGrid');
+      const synthDrawer = document.getElementById('synthDrawer');
+      const synthToggleBtn = document.getElementById('synthToggleBtn');
+      const closeSynthBtn = document.getElementById('closeSynthBtn');
+      const resetSynthBtn = document.getElementById('resetSynthBtn');
+      const synthBadge = document.getElementById('synthBadge');
+      const synthTabs = document.getElementById('synthTabs');
+      const synthVoiceTag = document.getElementById('synthVoiceTag');
+      const waveRow = document.getElementById('waveRow');
+      const detuneSlider = document.getElementById('detuneSlider');
+      const detuneVal = document.getElementById('detuneVal');
+      const attackSlider = document.getElementById('attackSlider');
+      const attackVal = document.getElementById('attackVal');
+      const decaySlider = document.getElementById('decaySlider');
+      const decayVal = document.getElementById('decayVal');
+      const sustainSlider = document.getElementById('sustainSlider');
+      const sustainVal = document.getElementById('sustainVal');
+      const releaseSlider = document.getElementById('releaseSlider');
+      const releaseVal = document.getElementById('releaseVal');
+      const eqCurve = document.getElementById('eqCurve');
+      const eqBands = document.getElementById('eqBands');
+      const eqFlatBtn = document.getElementById('eqFlatBtn');
+      const eqReadout = document.getElementById('eqReadout');
       const filterSlider = document.getElementById('filterSlider');
       const filterVal = document.getElementById('filterVal');
       const masterVolSlider = document.getElementById('masterVolSlider');
@@ -2731,6 +3144,9 @@
       let reverbSend = null;
       let delayNode = null;
       let delaySend = null;
+      let delayFeedback = null;
+      let drumVoiceNodes = {};
+      let eqFilters = null;
       let instGains = {};
       let instPans = {};
       let instSends = {};
@@ -2770,8 +3186,8 @@
 
           delayNode = audioCtx.createDelay(2.0);
           delayNode.delayTime.value = computeSyncedDelayTime(state.bpm);
-          const delayFeedback = audioCtx.createGain();
-          delayFeedback.gain.value = 0.34;
+          delayFeedback = audioCtx.createGain();
+          delayFeedback.gain.value = state.mixer.delayFeedback;
           const delayTone = audioCtx.createBiquadFilter();
           delayTone.type = 'lowpass';
           delayTone.frequency.value = 2600;
@@ -2803,8 +3219,37 @@
           drumBus.gain.value = state.drumVolume;
           drumBus.connect(masterFilter);
 
+          // Each drum voice has its own level and pan, set by the drum mixer.
+          DRUM_VOICES.forEach((v) => {
+            const gain = audioCtx.createGain();
+            const mix = state.drumMix[v.key] || { vol: 1, pan: 0 };
+            gain.gain.value = mix.vol;
+            let panNode = null;
+            if (audioCtx.createStereoPanner) {
+              panNode = audioCtx.createStereoPanner();
+              panNode.pan.value = mix.pan || 0;
+              gain.connect(panNode);
+              panNode.connect(drumBus);
+            } else {
+              gain.connect(drumBus);
+            }
+            drumVoiceNodes[v.key] = { gain, pan: panNode };
+          });
+
+          // Master 5-band equaliser, between the faders and the limiter.
+          eqFilters = EQ_BANDS.map((band) => {
+            const f = audioCtx.createBiquadFilter();
+            f.type = band.shape;
+            f.frequency.value = band.freq;
+            f.Q.value = 0.9;
+            f.gain.value = state.eq[band.key] || 0;
+            return f;
+          });
+
           masterFilter.connect(masterGain);
-          masterGain.connect(limiter);
+          masterGain.connect(eqFilters[0]);
+          for (let i = 0; i < eqFilters.length - 1; i++) eqFilters[i].connect(eqFilters[i + 1]);
+          eqFilters[eqFilters.length - 1].connect(limiter);
 
           masterGain.connect(reverbSend);
           reverbSend.connect(convolver);
@@ -2823,6 +3268,8 @@
           recDest = audioCtx.createMediaStreamDestination();
           masterAnalyser.connect(recDest);
           applyMixerToAudioGraph();
+          applyEqToAudioGraph();
+          drawEqCurve();
         }
 
         if (audioCtx.state === 'suspended') {
@@ -2864,6 +3311,17 @@
         if (delayNode) {
           delayNode.delayTime.setTargetAtTime(computeSyncedDelayTime(state.bpm), now, 0.05);
         }
+        if (delayFeedback) {
+          const fb = state.mixer.delayFeedback === undefined ? 0.34 : state.mixer.delayFeedback;
+          delayFeedback.gain.setTargetAtTime(Math.max(0, Math.min(0.85, fb)), now, 0.03);
+        }
+        DRUM_VOICES.forEach((v) => {
+          const node = drumVoiceNodes[v.key];
+          if (!node) return;
+          const mix = state.drumMix[v.key] || { vol: 1, pan: 0 };
+          node.gain.gain.setTargetAtTime(mix.vol, now, 0.02);
+          if (node.pan) node.pan.pan.setTargetAtTime(mix.pan || 0, now, 0.02);
+        });
 
         const anySolo = Object.values(state.mixer.channels).some((ch) => ch.solo);
         Object.entries(state.mixer.channels).forEach(([inst, ch]) => {
@@ -2873,6 +3331,16 @@
           if (instPans[inst]) instPans[inst].pan.setTargetAtTime(ch.pan || 0, now, 0.02);
           if (instSends[inst]) instSends[inst].gain.setTargetAtTime(ch.send === undefined ? 0.2 : ch.send, now, 0.03);
           gNode.gain.setTargetAtTime(active ? ch.volume : 0, now, 0.02);
+        });
+      }
+
+      function applyEqToAudioGraph() {
+        if (!eqFilters || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const bands = ['low', 'lowMid', 'mid', 'highMid', 'high'];
+        bands.forEach((band, i) => {
+          const db = Math.max(-12, Math.min(12, Number(state.eq[band]) || 0));
+          eqFilters[i].gain.setTargetAtTime(db, now, 0.03);
         });
       }
 
@@ -2913,12 +3381,30 @@
         }
       }
 
+      function shapeAmpEnv(env, now, cfg, peak) {
+        const a = Math.max(0.002, cfg.attack);
+        const d = Math.max(0.02, cfg.decay);
+        const sus = Math.max(0.0002, Math.min(1, cfg.sustain)) * peak;
+        const hold = Math.max(0.12, cfg.release * 0.22);
+        const tA = now + a;
+        const tD = tA + d;
+        const tH = tD + hold;
+        const tR = tH + Math.max(0.03, cfg.release);
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peak, tA);
+        env.gain.exponentialRampToValueAtTime(Math.max(0.0002, sus), tD);
+        env.gain.setValueAtTime(Math.max(0.0002, sus), tH);
+        env.gain.exponentialRampToValueAtTime(0.0001, tR);
+        return tR;
+      }
+
       function triggerSynthNote(instrument, freq) {
         if (state.audioMuted || !audioCtx || audioCtx.state !== 'running') return;
         const dest = instGains[instrument] || masterFilter;
         const now = audioCtx.currentTime;
         const channel = state.mixer.channels[instrument] || {};
         const tone = channel.tone === undefined ? 0.5 : channel.tone;
+        const cfg = state.synth[instrument] || state.synth.pad;
 
         if (instrument === 'pad') {
           const osc1 = audioCtx.createOscillator();
@@ -2926,12 +3412,12 @@
           const filter = audioCtx.createBiquadFilter();
           const env = audioCtx.createGain();
 
-          osc1.type = 'triangle';
-          osc2.type = 'triangle';
+          osc1.type = cfg.wave;
+          osc2.type = cfg.wave;
           osc1.frequency.setValueAtTime(freq, now);
           osc2.frequency.setValueAtTime(freq, now);
-          osc1.detune.setValueAtTime(-8, now);
-          osc2.detune.setValueAtTime(8, now);
+          osc1.detune.setValueAtTime(-cfg.detune, now);
+          osc2.detune.setValueAtTime(cfg.detune, now);
 
           filter.type = 'lowpass';
           filter.Q.setValueAtTime(1.8, now);
@@ -2939,10 +3425,7 @@
           filter.frequency.exponentialRampToValueAtTime(900 + tone * 4200, now + 0.14);
           filter.frequency.exponentialRampToValueAtTime(420 + tone * 1100, now + 0.85);
 
-          env.gain.setValueAtTime(0.0001, now);
-          env.gain.linearRampToValueAtTime(0.20, now + 0.08);
-          env.gain.exponentialRampToValueAtTime(0.10, now + 0.35);
-          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+          const padEnd = shapeAmpEnv(env, now, cfg, 0.20);
 
           osc1.connect(filter);
           osc2.connect(filter);
@@ -2951,32 +3434,38 @@
 
           osc1.start(now);
           osc2.start(now);
-          osc1.stop(now + 1.0);
-          osc2.stop(now + 1.0);
+          osc1.stop(padEnd + 0.05);
+          osc2.stop(padEnd + 0.05);
 
         } else if (instrument === 'pluck') {
           const osc = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
           const filter = audioCtx.createBiquadFilter();
           const env = audioCtx.createGain();
 
-          osc.type = 'sawtooth';
+          osc.type = cfg.wave;
+          osc2.type = cfg.wave;
           osc.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq, now);
+          osc.detune.setValueAtTime(-cfg.detune, now);
+          osc2.detune.setValueAtTime(cfg.detune, now);
 
           filter.type = 'lowpass';
           filter.Q.setValueAtTime(4.8, now);
           filter.frequency.setValueAtTime(Math.min(9000, freq * (3 + tone * 12)), now);
           filter.frequency.exponentialRampToValueAtTime(Math.max(180, freq * 0.8), now + 0.19);
 
-          env.gain.setValueAtTime(0.0001, now);
-          env.gain.linearRampToValueAtTime(0.24, now + 0.006);
-          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+          const pluckEnd = shapeAmpEnv(env, now, cfg, 0.12);
 
           osc.connect(filter);
+          osc2.connect(filter);
           filter.connect(env);
           env.connect(dest);
 
           osc.start(now);
-          osc.stop(now + 0.38);
+          osc2.start(now);
+          osc.stop(pluckEnd + 0.05);
+          osc2.stop(pluckEnd + 0.05);
 
         } else if (instrument === 'bass') {
           const bassFreq = freq * 0.25;
@@ -2986,9 +3475,10 @@
           const env = audioCtx.createGain();
 
           subOsc.type = 'sine';
-          triOsc.type = 'triangle';
+          triOsc.type = cfg.wave;
           subOsc.frequency.setValueAtTime(bassFreq, now);
           triOsc.frequency.setValueAtTime(bassFreq * 2, now);
+          triOsc.detune.setValueAtTime(cfg.detune, now);
 
           const triGain = audioCtx.createGain();
           triGain.gain.setValueAtTime(0.42, now);
@@ -2997,10 +3487,7 @@
           filter.frequency.setValueAtTime(300 + tone * 900, now);
           filter.frequency.exponentialRampToValueAtTime(120 + tone * 260, now + 0.35);
 
-          env.gain.setValueAtTime(0.0001, now);
-          env.gain.linearRampToValueAtTime(0.35, now + 0.015);
-          env.gain.exponentialRampToValueAtTime(0.15, now + 0.22);
-          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+          const bassEnd = shapeAmpEnv(env, now, cfg, 0.35);
 
           subOsc.connect(filter);
           triOsc.connect(triGain);
@@ -3010,8 +3497,8 @@
 
           subOsc.start(now);
           triOsc.start(now);
-          subOsc.stop(now + 0.6);
-          triOsc.stop(now + 0.6);
+          subOsc.stop(bassEnd + 0.05);
+          triOsc.stop(bassEnd + 0.05);
 
         } else if (instrument === 'bell') {
           const carrier = audioCtx.createOscillator();
@@ -3019,17 +3506,15 @@
           const modGain = audioCtx.createGain();
           const env = audioCtx.createGain();
 
-          carrier.type = 'sine';
+          carrier.type = cfg.wave;
           modulator.type = 'sine';
           carrier.frequency.setValueAtTime(freq, now);
-          modulator.frequency.setValueAtTime(freq * (1.6 + tone * 2.4), now);
+          modulator.frequency.setValueAtTime(freq * (1.6 + tone * 2.4) * (1 + cfg.detune / 400), now);
 
           modGain.gain.setValueAtTime(freq * (0.8 + tone * 3.4), now);
           modGain.gain.exponentialRampToValueAtTime(1.0, now + 0.28);
 
-          env.gain.setValueAtTime(0.0001, now);
-          env.gain.linearRampToValueAtTime(0.22, now + 0.004);
-          env.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+          const bellEnd = shapeAmpEnv(env, now, cfg, 0.22);
 
           modulator.connect(modGain);
           modGain.connect(carrier.frequency);
@@ -3038,8 +3523,8 @@
 
           carrier.start(now);
           modulator.start(now);
-          carrier.stop(now + 1.2);
-          modulator.stop(now + 1.2);
+          carrier.stop(bellEnd + 0.05);
+          modulator.stop(bellEnd + 0.05);
         }
       }
 
@@ -4709,6 +5194,7 @@
         }
 
         checkPlayheadIntersections(state.prevPlayheadX, state.playheadX);
+        checkSongStep(state.prevPlayheadX, state.playheadX);
         checkDrumSteps(state.prevPlayheadX, state.playheadX);
         checkMetronome(state.playheadX);
         updateJellyPhysics(dtSec);
@@ -4835,7 +5321,10 @@
       function toggleMixer(forceState = null) {
         const next = forceState !== null ? forceState : !mixerDrawer.classList.contains('open');
         // One drawer at a time.
-        if (next) toggleTimeline(false);
+        if (next) {
+          toggleTimeline(false);
+          toggleSynth(false);
+        }
         mixerDrawer.classList.toggle('open', next);
         mixerToggleBtn.classList.toggle('active-mixer', next);
       }
@@ -4856,6 +5345,7 @@
         else if (e.key === '3') selectInstrument('bass');
         else if (e.key === '4') selectInstrument('bell');
         else if (e.key.toLowerCase() === 'm') toggleMixer();
+        else if (e.key.toLowerCase() === 'p') toggleSynth();
         else if (e.key.toLowerCase() === 'z') {
           if (e.shiftKey) redoAction();
           else undoAction();
@@ -4991,6 +5481,14 @@
         applyMixerToAudioGraph();
       });
 
+      feedbackSlider.addEventListener('input', (e) => {
+        initAudioEngine();
+        const pct = Number(e.target.value);
+        state.mixer.delayFeedback = pct / 100;
+        feedbackVal.textContent = `${pct}%`;
+        applyMixerToAudioGraph();
+      });
+
       filterSlider.addEventListener('input', (e) => {
         initAudioEngine();
         const hz = Number(e.target.value);
@@ -5012,6 +5510,7 @@
         state.mixer.masterVolume = 0.80;
         state.mixer.reverbMix = 0.28;
         state.mixer.delayMix = 0.18;
+        state.mixer.delayFeedback = 0.34;
         state.mixer.filterCutoff = 14000;
         state.mixer.channels = {
           pad:   { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
@@ -5022,6 +5521,7 @@
 
         reverbSlider.value = 28; reverbVal.textContent = '28%';
         delaySlider.value = 18; delayVal.textContent = '18%';
+        feedbackSlider.value = 34; feedbackVal.textContent = '34%';
         filterSlider.value = 14000; filterVal.textContent = '14.0 kHz';
         masterVolSlider.value = 80; masterVolVal.textContent = '80%';
 
@@ -5117,11 +5617,64 @@
       let perfFrames = 0;
       let perfWindowStart = performance.now();
 
+      /* 25 moods. Thirteen are wild, twelve are clear. */
       const MOODS = {
-        bloom:  { label: 'Bloom',  scale: 'pent_maj', transpose: 0,  reverb: 0.34, delay: 0.16, filter: 12000, tone: 0.52, bpm: 108 },
-        drift:  { label: 'Drift',  scale: 'lydian',   transpose: 2,  reverb: 0.52, delay: 0.30, filter: 9000,  tone: 0.28, bpm: 88 },
-        ritual: { label: 'Ritual', scale: 'dorian',   transpose: -2, reverb: 0.24, delay: 0.22, filter: 6800,  tone: 0.66, bpm: 122 },
-        glass:  { label: 'Glass',  scale: 'pent_min', transpose: 3,  reverb: 0.46, delay: 0.12, filter: 15000, tone: 0.82, bpm: 98 }
+        dawn:    { label: 'Dawn',    scale: 'major',          transpose: 0,  reverb: 0.30, delay: 0.14, filter: 13000, tone: 0.50, bpm: 96 },
+        meadow:  { label: 'Meadow',  scale: 'pent_maj',       transpose: 5,  reverb: 0.32, delay: 0.18, filter: 12500, tone: 0.45, bpm: 102 },
+        bloom:   { label: 'Bloom',   scale: 'pent_maj',       transpose: 0,  reverb: 0.34, delay: 0.16, filter: 12000, tone: 0.52, bpm: 108 },
+        rain:    { label: 'Rain',    scale: 'aeolian',        transpose: -2, reverb: 0.38, delay: 0.20, filter: 9500,  tone: 0.40, bpm: 84 },
+        amber:   { label: 'Amber',   scale: 'dorian',         transpose: 2,  reverb: 0.28, delay: 0.24, filter: 8000,  tone: 0.58, bpm: 110 },
+        ritual:  { label: 'Ritual',  scale: 'dorian',         transpose: -2, reverb: 0.24, delay: 0.22, filter: 6800,  tone: 0.66, bpm: 122 },
+        cloud:   { label: 'Cloud',   scale: 'lydian',         transpose: 0,  reverb: 0.44, delay: 0.26, filter: 11000, tone: 0.42, bpm: 90 },
+        drift:   { label: 'Drift',   scale: 'lydian',         transpose: 2,  reverb: 0.52, delay: 0.30, filter: 9000,  tone: 0.28, bpm: 88 },
+        coast:   { label: 'Coast',   scale: 'mixolydian',     transpose: 7,  reverb: 0.26, delay: 0.20, filter: 10000, tone: 0.55, bpm: 106 },
+        ember:   { label: 'Ember',   scale: 'harmonic_major', transpose: -1, reverb: 0.30, delay: 0.22, filter: 7600,  tone: 0.60, bpm: 114 },
+        glass:   { label: 'Glass',   scale: 'pent_min',       transpose: 3,  reverb: 0.46, delay: 0.12, filter: 15000, tone: 0.82, bpm: 98 },
+        night:   { label: 'Night',   scale: 'melodic_min',    transpose: -3, reverb: 0.40, delay: 0.28, filter: 7000,  tone: 0.50, bpm: 76 },
+
+        spiral:  { label: 'Spiral',  scale: 'whole_tone',     transpose: 0,  reverb: 0.58, delay: 0.42, filter: 11000, tone: 0.72, bpm: 92,  wild: true },
+        prism:   { label: 'Prism',   scale: 'octatonic',      transpose: 2,  reverb: 0.50, delay: 0.34, filter: 12500, tone: 0.66, bpm: 104, wild: true },
+        serpent: { label: 'Serpent', scale: 'hungarian_min',  transpose: -2, reverb: 0.36, delay: 0.26, filter: 7200,  tone: 0.60, bpm: 118, wild: true },
+        bazaar:  { label: 'Bazaar',  scale: 'double_harm',    transpose: 1,  reverb: 0.30, delay: 0.30, filter: 8600,  tone: 0.70, bpm: 126, wild: true },
+        mirage:  { label: 'Mirage',  scale: 'phrygian_dom',   transpose: -3, reverb: 0.46, delay: 0.38, filter: 6400,  tone: 0.62, bpm: 112, wild: true },
+        riddle:  { label: 'Riddle',  scale: 'enigmatic',      transpose: 4,  reverb: 0.60, delay: 0.46, filter: 15500, tone: 0.80, bpm: 86,  wild: true },
+        halo:    { label: 'Halo',    scale: 'lydian_aug',     transpose: 5,  reverb: 0.54, delay: 0.32, filter: 13500, tone: 0.78, bpm: 96,  wild: true },
+        vapor:   { label: 'Vapor',   scale: 'neapolitan',     transpose: 2,  reverb: 0.50, delay: 0.40, filter: 10500, tone: 0.55, bpm: 80,  wild: true },
+        caravan: { label: 'Caravan', scale: 'persian',       transpose: -1, reverb: 0.44, delay: 0.28, filter: 7400,  tone: 0.65, bpm: 120, wild: true },
+        lantern: { label: 'Lantern', scale: 'iwato',          transpose: 3,  reverb: 0.62, delay: 0.50, filter: 9800,  tone: 0.74, bpm: 74,  wild: true },
+        temple:  { label: 'Temple',  scale: 'pelog',          transpose: -5, reverb: 0.48, delay: 0.36, filter: 6200,  tone: 0.60, bpm: 108, wild: true },
+        static:  { label: 'Static',  scale: 'blues',          transpose: 0,  reverb: 0.40, delay: 0.30, filter: 8200,  tone: 0.72, bpm: 100, wild: true },
+        eclipse: { label: 'Eclipse', scale: 'harmonic_min',   transpose: -4, reverb: 0.56, delay: 0.42, filter: 5900,  tone: 0.68, bpm: 90,  wild: true }
+      };
+
+      /* 25 FX presets. Thirteen are wild, twelve are clean. */
+      const FX_PRESETS = {
+        dry:     { label: 'Dry',      reverb: 0.02, delay: 0.02, feedback: 0.10, filter: 18000, tone: 0.50 },
+        room:    { label: 'Room',     reverb: 0.22, delay: 0.10, feedback: 0.20, filter: 15000, tone: 0.50 },
+        hall:    { label: 'Hall',     reverb: 0.50, delay: 0.14, feedback: 0.28, filter: 13000, tone: 0.50 },
+        plate:   { label: 'Plate',    reverb: 0.36, delay: 0.20, feedback: 0.26, filter: 16000, tone: 0.55 },
+        echo:    { label: 'Echo',     reverb: 0.18, delay: 0.42, feedback: 0.38, filter: 12000, tone: 0.50 },
+        tape:    { label: 'Tape',     reverb: 0.24, delay: 0.36, feedback: 0.48, filter: 8500,  tone: 0.42 },
+        spring:  { label: 'Spring',   reverb: 0.30, delay: 0.26, feedback: 0.22, filter: 9500,  tone: 0.60 },
+        air:     { label: 'Air',      reverb: 0.40, delay: 0.16, feedback: 0.24, filter: 17500, tone: 0.60 },
+        warm:    { label: 'Warm',     reverb: 0.60, delay: 0.20, feedback: 0.30, filter: 7200,  tone: 0.45 },
+        club:    { label: 'Club',     reverb: 0.28, delay: 0.24, feedback: 0.30, filter: 11500, tone: 0.65 },
+        lo:      { label: 'Lo',       reverb: 0.16, delay: 0.08, feedback: 0.16, filter: 5200,  tone: 0.40 },
+        wide:    { label: 'Wide',     reverb: 0.34, delay: 0.28, feedback: 0.34, filter: 14000, tone: 0.50 },
+
+        fog:     { label: 'Fog',      reverb: 0.82, delay: 0.12, feedback: 0.30, filter: 3400,  tone: 0.35, wild: true },
+        melt:    { label: 'Melt',     reverb: 0.58, delay: 0.38, feedback: 0.66, filter: 4600,  tone: 0.32, wild: true },
+        tunnel:  { label: 'Tunnel',   reverb: 0.48, delay: 0.72, feedback: 0.74, filter: 6000,  tone: 0.78, wild: true },
+        black_hole: { label: 'Black Hole', reverb: 0.72, delay: 0.58, feedback: 0.72, filter: 5200, tone: 0.85, wild: true },
+        wormhole: { label: 'Wormhole', reverb: 0.60, delay: 0.66, feedback: 0.62, filter: 7600, tone: 0.80, wild: true },
+        liquid:  { label: 'Liquid',   reverb: 0.55, delay: 0.50, feedback: 0.55, filter: 4200,  tone: 0.70, wild: true },
+        strobe:  { label: 'Strobe',   reverb: 0.20, delay: 0.62, feedback: 0.68, filter: 16500, tone: 0.75, wild: true },
+        mirror:  { label: 'Mirror',   reverb: 0.50, delay: 0.44, feedback: 0.60, filter: 9500,  tone: 0.60, wild: true },
+        swarm:   { label: 'Swarm',    reverb: 0.66, delay: 0.54, feedback: 0.50, filter: 11500, tone: 0.88, wild: true },
+        shrine:  { label: 'Shrine',   reverb: 0.70, delay: 0.30, feedback: 0.42, filter: 7000,  tone: 0.55, wild: true },
+        vertigo: { label: 'Vertigo',  reverb: 0.38, delay: 0.60, feedback: 0.70, filter: 12500, tone: 0.72, wild: true },
+        noise:   { label: 'Noise',    reverb: 0.12, delay: 0.22, feedback: 0.45, filter: 18000, tone: 0.90, wild: true },
+        dream:   { label: 'Dream',    reverb: 0.76, delay: 0.50, feedback: 0.46, filter: 10500, tone: 0.40, wild: true }
       };
 
       function cloneStrokes(list) {
@@ -5247,21 +5800,46 @@
         });
       }
 
+      function serializePartStrokes(list, limit = 80) {
+        return list.slice(0, 60).map((s) => ({
+          id: s.id,
+          ownerId: s.ownerId,
+          ownerName: s.ownerName,
+          instrument: s.instrument,
+          color: s.color,
+          createdAt: s.createdAt,
+          points: s.points.slice(0, limit).map((p) => ({ x: +p.x.toFixed(3), y: +p.y.toFixed(3) }))
+        }));
+      }
+
       function sessionData(strokeLimit = 200) {
         return {
-          v: 2,
+          v: 3,
           bpm: state.bpm,
           loopBars: state.loopBars,
           drumBars: drumPatternList(),
           drumVolume: state.drumVolume,
+          drumMix: JSON.parse(JSON.stringify(state.drumMix)),
           tuning: { ...state.tuning },
           mixer: {
             masterVolume: state.mixer.masterVolume,
             reverbMix: state.mixer.reverbMix,
             delayMix: state.mixer.delayMix,
+            delayFeedback: state.mixer.delayFeedback,
             filterCutoff: state.mixer.filterCutoff,
             channels: JSON.parse(JSON.stringify(state.mixer.channels))
           },
+          parts: state.parts.slice(-8).map((p) => ({
+            id: p.id,
+            name: p.name,
+            loopBars: p.loopBars,
+            drumBars: p.drumBars,
+            strokes: serializePartStrokes(p.strokes || [])
+          })),
+          songOrder: state.songOrder.slice(),
+          songMode: state.songMode,
+          synth: JSON.parse(JSON.stringify(state.synth)),
+          eq: { ...state.eq },
           instrument: localUser.instrument,
           strokes: serializeStrokes(strokeLimit, 140)
         };
@@ -5279,7 +5857,12 @@
       }
 
       function encodeSession() {
-        const bytes = new TextEncoder().encode(JSON.stringify(sessionData(60)));
+        const data = sessionData(60);
+        // A score link keeps the drawing and the mix, not the saved parts.
+        delete data.parts;
+        delete data.songOrder;
+        delete data.songMode;
+        const bytes = new TextEncoder().encode(JSON.stringify(data));
         let bin = '';
         for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
         return btoa(bin);
@@ -5297,6 +5880,9 @@
         reverbVal.textContent = Math.round(state.mixer.reverbMix * 100) + '%';
         delaySlider.value = Math.round(state.mixer.delayMix * 100);
         delayVal.textContent = Math.round(state.mixer.delayMix * 100) + '%';
+        const fb = state.mixer.delayFeedback === undefined ? 0.34 : state.mixer.delayFeedback;
+        if (feedbackSlider) feedbackSlider.value = Math.round(fb * 100);
+        if (feedbackVal) feedbackVal.textContent = Math.round(fb * 100) + '%';
         filterSlider.value = Math.round(state.mixer.filterCutoff);
         filterVal.textContent = state.mixer.filterCutoff >= 1000
           ? (state.mixer.filterCutoff / 1000).toFixed(1) + ' kHz'
@@ -5341,6 +5927,7 @@
           state.mixer.masterVolume = data.mixer.masterVolume ?? state.mixer.masterVolume;
           state.mixer.reverbMix = data.mixer.reverbMix ?? state.mixer.reverbMix;
           state.mixer.delayMix = data.mixer.delayMix ?? state.mixer.delayMix;
+          state.mixer.delayFeedback = data.mixer.delayFeedback ?? state.mixer.delayFeedback;
           state.mixer.filterCutoff = data.mixer.filterCutoff ?? state.mixer.filterCutoff;
           Object.keys(state.mixer.channels).forEach((inst) => {
             const saved = data.mixer.channels[inst];
@@ -5351,6 +5938,51 @@
         if ([1, 2, 4].includes(Number(data.loopBars))) state.loopBars = Number(data.loopBars);
         if (data.drumBars || data.drums) applyDrumBars(data);
         if (typeof data.drumVolume === 'number') state.drumVolume = Math.max(0, Math.min(1, data.drumVolume));
+        if (data.drumMix) {
+          DRUM_VOICES.forEach((v) => {
+            const saved = data.drumMix[v.key];
+            if (!saved) return;
+            if (typeof saved.vol === 'number') state.drumMix[v.key].vol = Math.max(0, Math.min(1, saved.vol));
+            if (typeof saved.pan === 'number') state.drumMix[v.key].pan = Math.max(-1, Math.min(1, saved.pan));
+          });
+        }
+        if (Array.isArray(data.parts)) {
+          state.parts = data.parts
+            .filter((p) => p && Array.isArray(p.strokes))
+            .slice(0, 12)
+            .map((p, i) => ({
+              id: String(p.id || 'part-' + i),
+              name: String(p.name || PART_LETTERS[i % PART_LETTERS.length] || 'A'),
+              loopBars: [1, 2, 4].includes(Number(p.loopBars)) ? Number(p.loopBars) : 2,
+              drumBars: normalizeDrumBars(p.drumBars),
+              strokes: p.strokes.filter((s) => s && Array.isArray(s.points))
+            }));
+        }
+        if (Array.isArray(data.songOrder)) {
+          state.songOrder = data.songOrder.filter((id) => state.parts.some((p) => p.id === id));
+        }
+        state.songMode = !!data.songMode && state.songOrder.length > 1;
+        state.songIndex = 0;
+        if (data.synth) {
+          Object.keys(state.synth).forEach((inst) => {
+            const saved = data.synth[inst];
+            if (!saved) return;
+            Object.keys(state.synth[inst]).forEach((key) => {
+              if (typeof saved[key] === 'number' || typeof saved[key] === 'string') {
+                state.synth[inst][key] = saved[key];
+              }
+            });
+          });
+        }
+        if (data.eq) {
+          EQ_BANDS.forEach((band) => {
+            if (typeof data.eq[band.key] === 'number') {
+              state.eq[band.key] = Math.max(-12, Math.min(12, data.eq[band.key]));
+            }
+          });
+        }
+        applyEqToAudioGraph();
+        syncSynthUI();
         if (data.bpm) setBpm(data.bpm, false);
         if (data.instrument && INSTRUMENTS[data.instrument]) {
           localUser.instrument = data.instrument;
@@ -5399,12 +6031,96 @@
         tool: state.tool,
         drumEditBar: state.drumEditBar,
         drumBars: drumPatternList(),
+        drumMix: JSON.parse(JSON.stringify(state.drumMix)),
+        strokes: state.strokes.length,
+        parts: state.parts.length,
+        songOrder: state.songOrder.slice(),
+        songMode: state.songMode,
+        songIndex: state.songIndex,
+        synthTab: state.synthTab,
+        synth: JSON.parse(JSON.stringify(state.synth)),
+        eq: { ...state.eq },
         channels: JSON.parse(JSON.stringify(state.mixer.channels)),
         recording: !!mediaRecorder,
         history: historyStack.length,
         redo: redoStack.length,
         saved: (() => { try { return !!localStorage.getItem(STORAGE_KEY); } catch (_) { return false; } })()
       });
+
+      function buildMoodOptions() {
+        moodSelect.innerHTML = '';
+        const custom = document.createElement('option');
+        custom.value = '';
+        custom.textContent = 'Custom';
+        moodSelect.appendChild(custom);
+        [
+          { label: 'Clear moods · 12', wild: false },
+          { label: 'Wild moods · 13', wild: true }
+        ].forEach((group) => {
+          const og = document.createElement('optgroup');
+          og.label = group.label;
+          Object.entries(MOODS).forEach(([key, mood]) => {
+            if (!!mood.wild !== group.wild) return;
+            const opt = document.createElement('option');
+            opt.value = key;
+            opt.textContent = mood.label;
+            og.appendChild(opt);
+          });
+          moodSelect.appendChild(og);
+        });
+      }
+
+      function buildScaleOptions() {
+        scaleSelect.innerHTML = '';
+        [
+          { label: 'Clear scales · 12', wild: false },
+          { label: 'Wild scales · 13', wild: true }
+        ].forEach((group) => {
+          const og = document.createElement('optgroup');
+          og.label = group.label;
+          Object.entries(SCALES).forEach(([key, scale]) => {
+            if (!!scale.wild !== group.wild) return;
+            const opt = document.createElement('option');
+            opt.value = key;
+            opt.textContent = scale.label;
+            og.appendChild(opt);
+          });
+          scaleSelect.appendChild(og);
+        });
+      }
+
+      function buildFxPresets() {
+        if (!fxPresetGrid) return;
+        fxPresetGrid.innerHTML = '';
+        Object.entries(FX_PRESETS).forEach(([key, fx]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fx-preset' + (fx.wild ? ' wild' : '');
+          btn.dataset.fx = key;
+          btn.textContent = fx.label;
+          btn.title = (fx.wild ? 'Wild space' : 'Clear space') + ' · ' + Math.round(fx.reverb * 100) + '% space';
+          btn.addEventListener('click', () => applyFx(key));
+          fxPresetGrid.appendChild(btn);
+        });
+      }
+
+      function applyFx(key) {
+        const fx = FX_PRESETS[key];
+        if (!fx) return;
+        initAudioEngine();
+        state.mixer.reverbMix = fx.reverb;
+        state.mixer.delayMix = fx.delay;
+        state.mixer.delayFeedback = fx.feedback;
+        state.mixer.filterCutoff = fx.filter;
+        Object.values(state.mixer.channels).forEach((ch) => { ch.tone = fx.tone; });
+        fxPresetGrid.querySelectorAll('.fx-preset').forEach((b) => {
+          b.classList.toggle('active', b.dataset.fx === key);
+        });
+        syncMixerUI();
+        applyMixerToAudioGraph();
+        scheduleSave();
+        showToast('FX: ' + fx.label + (fx.wild ? ' · wild space' : ''), 'info', 1700);
+      }
 
       function applyMood(key) {
         const mood = MOODS[key];
@@ -5415,14 +6131,276 @@
         state.mixer.delayMix = mood.delay;
         state.mixer.filterCutoff = mood.filter;
         Object.values(state.mixer.channels).forEach((ch) => { ch.tone = mood.tone; });
+        moodSelect.value = key;
         updateTuningUI();
         syncMixerUI();
         setBpm(mood.bpm, true);
         broadcastNet({ type: 'tuning_change', tuning: state.tuning });
         applyMixerToAudioGraph();
         scheduleSave();
-        showToast('Mood: ' + mood.label, 'info', 1800);
+        showToast('Mood: ' + mood.label + (mood.wild ? ' · wild' : ''), 'info', 1800);
       }
+
+      /* --- Synth plugin and equaliser ------------------------ */
+      function waveLabel(key) {
+        const found = SYNTH_WAVES.find((w) => w.key === key);
+        return found ? found.label : 'Sine';
+      }
+
+      function buildSynthTabs() {
+        if (!synthTabs) return;
+        synthTabs.innerHTML = '';
+        Object.keys(INSTRUMENTS).forEach((key) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'synth-tab';
+          btn.dataset.synth = key;
+          btn.setAttribute('role', 'tab');
+          btn.textContent = { pad: 'Pad', pluck: 'Pluck', bass: 'Bass', bell: 'Bell' }[key] || key;
+          btn.addEventListener('click', () => {
+            state.synthTab = key;
+            syncSynthUI();
+          });
+          synthTabs.appendChild(btn);
+        });
+      }
+
+      function buildWaveRow() {
+        if (!waveRow) return;
+        waveRow.innerHTML = '';
+        SYNTH_WAVES.forEach((wave) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'wave-btn';
+          btn.dataset.wave = wave.key;
+          btn.textContent = wave.label;
+          btn.title = wave.label + ' wave';
+          btn.addEventListener('click', () => {
+            state.synth[state.synthTab].wave = wave.key;
+            syncSynthUI();
+            scheduleSave();
+            testSynthVoice();
+          });
+          waveRow.appendChild(btn);
+        });
+      }
+
+      function buildEqBands() {
+        if (!eqBands) return;
+        eqBands.innerHTML = '';
+        EQ_BANDS.forEach((band) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'eq-band';
+
+          const faderBox = document.createElement('div');
+          faderBox.className = 'eq-band-fader';
+          const fader = document.createElement('input');
+          fader.type = 'range';
+          fader.className = 'vertical-fader eq-band-slider';
+          fader.min = '-12';
+          fader.max = '12';
+          fader.step = '0.5';
+          fader.value = String(state.eq[band.key] || 0);
+          fader.dataset.band = band.key;
+          fader.setAttribute('aria-label', band.label + ' equaliser');
+          faderBox.appendChild(fader);
+
+          const label = document.createElement('span');
+          label.className = 'eq-band-label';
+          label.textContent = band.label + ' · ' + band.hz;
+
+          const val = document.createElement('span');
+          val.className = 'eq-band-val';
+          val.dataset.eqVal = band.key;
+          val.textContent = '0 dB';
+
+          wrap.append(faderBox, label, val);
+          eqBands.appendChild(wrap);
+        });
+      }
+
+      function syncEqUI() {
+        if (!eqBands) return;
+        let boosted = 0;
+        EQ_BANDS.forEach((band) => {
+          const db = Number(state.eq[band.key]) || 0;
+          const slider = eqBands.querySelector('.eq-band-slider[data-band="' + band.key + '"]');
+          if (slider) slider.value = String(db);
+          const val = eqBands.querySelector('[data-eq-val="' + band.key + '"]');
+          if (val) val.textContent = (db > 0 ? '+' : '') + db + ' dB';
+          if (db !== 0) boosted++;
+        });
+        if (eqReadout) {
+          eqReadout.textContent = boosted ? boosted + (boosted === 1 ? ' band shaped' : ' bands shaped') : 'Flat · 0 dB';
+        }
+        drawEqCurve();
+      }
+
+      let eqCurveCtx = null;
+      function drawEqCurve() {
+        if (!eqCurve) return;
+        const g = eqCurve.getContext('2d');
+        const w = eqCurve.width;
+        const h = eqCurve.height;
+        g.clearRect(0, 0, w, h);
+        const yFor = (db) => h / 2 - (db / 12) * (h * 0.4);
+
+        g.strokeStyle = 'rgba(237, 231, 214, 0.10)';
+        g.lineWidth = 1;
+        [12, 6, 0, -6, -12].forEach((db) => {
+          const y = yFor(db);
+          g.beginPath();
+          g.moveTo(0, y);
+          g.lineTo(w, y);
+          g.stroke();
+        });
+
+        const freqs = new Float32Array(w);
+        const minHz = 30;
+        const maxHz = 20000;
+        for (let i = 0; i < w; i++) freqs[i] = minHz * Math.pow(maxHz / minHz, i / (w - 1));
+        const mags = new Float32Array(w).fill(1);
+        try {
+          if (!eqCurveCtx) eqCurveCtx = new OfflineAudioContext(1, 128, 44100);
+          EQ_BANDS.forEach((band) => {
+            const f = eqCurveCtx.createBiquadFilter();
+            f.type = band.shape;
+            f.frequency.value = band.freq;
+            f.Q.value = 0.9;
+            f.gain.value = Number(state.eq[band.key]) || 0;
+            const m = new Float32Array(w);
+            const ph = new Float32Array(w);
+            f.getFrequencyResponse(freqs, m, ph);
+            for (let i = 0; i < w; i++) mags[i] *= m[i];
+          });
+        } catch (_) {}
+
+        const points = [];
+        for (let i = 0; i < w; i++) {
+          const db = 20 * Math.log10(Math.max(0.0001, mags[i]));
+          points.push([i, yFor(Math.max(-15, Math.min(15, db)))]);
+        }
+
+        g.beginPath();
+        g.moveTo(0, h);
+        points.forEach(([x, y]) => g.lineTo(x, y));
+        g.lineTo(w, h);
+        g.closePath();
+        g.fillStyle = 'rgba(168, 195, 155, 0.14)';
+        g.fill();
+
+        g.beginPath();
+        points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.strokeStyle = '#A8C39B';
+        g.lineWidth = 2;
+        g.stroke();
+      }
+
+      function syncSynthUI() {
+        if (!synthDrawer) return;
+        const cfg = state.synth[state.synthTab] || state.synth.pad;
+        synthTabs.querySelectorAll('.synth-tab').forEach((b) => {
+          b.classList.toggle('active', b.dataset.synth === state.synthTab);
+        });
+        waveRow.querySelectorAll('.wave-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.wave === cfg.wave);
+        });
+
+        if (synthVoiceTag) synthVoiceTag.textContent = state.synthTab.toUpperCase();
+        if (synthBadge) {
+          synthBadge.textContent = (INSTRUMENTS[state.synthTab] || { label: state.synthTab }).label +
+            ' · ' + waveLabel(cfg.wave) + ' · ' + cfg.detune + ' ct';
+        }
+
+        detuneSlider.value = String(cfg.detune);
+        detuneVal.textContent = cfg.detune + ' ct';
+        attackSlider.value = String(Math.round(cfg.attack * 1000));
+        attackVal.textContent = Math.round(cfg.attack * 1000) + ' ms';
+        decaySlider.value = String(Math.round(cfg.decay * 1000));
+        decayVal.textContent = Math.round(cfg.decay * 1000) + ' ms';
+        sustainSlider.value = String(Math.round(cfg.sustain * 100));
+        sustainVal.textContent = Math.round(cfg.sustain * 100) + '%';
+        releaseSlider.value = String(Math.round(cfg.release * 1000));
+        releaseVal.textContent = Math.round(cfg.release * 1000) + ' ms';
+
+        syncEqUI();
+      }
+
+      function testSynthVoice() {
+        initAudioEngine();
+        triggerSynthNote(state.synthTab, state.synthTab === 'bell' ? 880 : 440);
+      }
+
+      function toggleSynth(force = null) {
+        const next = force === null ? !synthDrawer.classList.contains('open') : !!force;
+        if (next) {
+          toggleTimeline(false);
+          toggleMixer(false);
+        }
+        synthDrawer.classList.toggle('open', next);
+        synthToggleBtn.classList.toggle('active-mouse', next);
+        synthToggleBtn.setAttribute('aria-pressed', String(next));
+        if (next) {
+          initAudioEngine();
+          syncSynthUI();
+        }
+      }
+
+      detuneSlider.addEventListener('input', (e) => {
+        state.synth[state.synthTab].detune = Number(e.target.value);
+        detuneVal.textContent = e.target.value + ' ct';
+        synthBadge.textContent = (INSTRUMENTS[state.synthTab] || { label: state.synthTab }).label +
+          ' · ' + waveLabel(state.synth[state.synthTab].wave) + ' · ' + e.target.value + ' ct';
+      });
+
+      attackSlider.addEventListener('input', (e) => {
+        state.synth[state.synthTab].attack = Number(e.target.value) / 1000;
+        attackVal.textContent = e.target.value + ' ms';
+      });
+
+      decaySlider.addEventListener('input', (e) => {
+        state.synth[state.synthTab].decay = Number(e.target.value) / 1000;
+        decayVal.textContent = e.target.value + ' ms';
+      });
+
+      sustainSlider.addEventListener('input', (e) => {
+        state.synth[state.synthTab].sustain = Number(e.target.value) / 100;
+        sustainVal.textContent = e.target.value + '%';
+      });
+
+      releaseSlider.addEventListener('input', (e) => {
+        state.synth[state.synthTab].release = Number(e.target.value) / 1000;
+        releaseVal.textContent = e.target.value + ' ms';
+      });
+
+      eqBands.addEventListener('input', (e) => {
+        const band = e.target.dataset.band;
+        if (!band) return;
+        initAudioEngine();
+        state.eq[band] = Number(e.target.value);
+        applyEqToAudioGraph();
+        syncEqUI();
+      });
+
+      eqFlatBtn.addEventListener('click', () => {
+        EQ_BANDS.forEach((band) => { state.eq[band.key] = 0; });
+        applyEqToAudioGraph();
+        syncEqUI();
+        scheduleSave();
+        showToast('Equaliser set to flat', 'info', 1600);
+      });
+
+      resetSynthBtn.addEventListener('click', () => {
+        state.synth[state.synthTab] = JSON.parse(JSON.stringify(SYNTH_DEFAULTS[state.synthTab]));
+        EQ_BANDS.forEach((band) => { state.eq[band.key] = 0; });
+        applyEqToAudioGraph();
+        syncSynthUI();
+        scheduleSave();
+        showToast('Synth voice and equaliser reset', 'info', 2000);
+      });
+
+      synthToggleBtn.addEventListener('click', () => toggleSynth());
+      closeSynthBtn.addEventListener('click', () => toggleSynth(false));
 
       /* --- Two hands ----------------------------------------- */
       function setTwoHandMode(on) {
@@ -5891,6 +6869,15 @@
       const tlDrumBars = document.getElementById('tlDrumBars');
       const tlRecBtn = document.getElementById('tlRecBtn');
       const tlMetroBtn = document.getElementById('tlMetroBtn');
+      const tlExportBtn = document.getElementById('tlExportBtn');
+      const tlImportBtn = document.getElementById('tlImportBtn');
+      const tlImportFile = document.getElementById('tlImportFile');
+      const tlDrumMixRows = document.getElementById('tlDrumMixRows');
+      const tlParts = document.getElementById('tlParts');
+      const tlOrder = document.getElementById('tlOrder');
+      const tlCapturePart = document.getElementById('tlCapturePart');
+      const tlSongPlay = document.getElementById('tlSongPlay');
+      const tlSongClear = document.getElementById('tlSongClear');
 
       const DRUM_STEPS = 16;
       const DRUM_VOICES = [
@@ -5942,7 +6929,8 @@
 
       function triggerDrum(voice) {
         if (state.audioMuted || !audioCtx || audioCtx.state !== 'running') return;
-        const out = drumBus || masterFilter;
+        const voiceNode = drumVoiceNodes[voice];
+        const out = (voiceNode && voiceNode.gain) || drumBus || masterFilter;
         if (!out) return;
         const now = audioCtx.currentTime;
 
@@ -6203,6 +7191,284 @@
           tlDrums.appendChild(row);
         });
       }
+
+      /* --- Drum mixer ---------------------------------------- */
+      function renderDrumMix() {
+        if (!tlDrumMixRows) return;
+        tlDrumMixRows.innerHTML = '';
+        const head = document.createElement('div');
+        head.className = 'tl-dmix-row tl-dmix-head';
+        ['', 'Level', 'Pan'].forEach((text) => {
+          const cell = document.createElement('span');
+          cell.textContent = text;
+          head.appendChild(cell);
+        });
+        tlDrumMixRows.appendChild(head);
+        DRUM_VOICES.forEach((v) => {
+          const mix = state.drumMix[v.key] || { vol: 1, pan: 0 };
+          const row = document.createElement('div');
+          row.className = 'tl-dmix-row';
+
+          const name = document.createElement('span');
+          name.className = 'tl-dmix-name';
+          name.textContent = v.label;
+
+          const vol = document.createElement('input');
+          vol.type = 'range';
+          vol.min = '0';
+          vol.max = '100';
+          vol.value = String(Math.round(mix.vol * 100));
+          vol.className = 'tl-dmix-slider';
+          vol.dataset.voice = v.key;
+          vol.dataset.kind = 'vol';
+          vol.setAttribute('aria-label', v.label + ' level');
+
+          const pan = document.createElement('input');
+          pan.type = 'range';
+          pan.min = '-50';
+          pan.max = '50';
+          pan.value = String(Math.round((mix.pan || 0) * 50));
+          pan.className = 'tl-dmix-slider';
+          pan.dataset.voice = v.key;
+          pan.dataset.kind = 'pan';
+          pan.setAttribute('aria-label', v.label + ' pan');
+
+          row.append(name, vol, pan);
+          tlDrumMixRows.appendChild(row);
+        });
+      }
+
+      tlDrumMixRows.addEventListener('input', (e) => {
+        const key = e.target.dataset.voice;
+        const kind = e.target.dataset.kind;
+        if (!key || !state.drumMix[key]) return;
+        const val = Number(e.target.value);
+        if (kind === 'vol') state.drumMix[key].vol = val / 100;
+        else state.drumMix[key].pan = val / 50;
+        initAudioEngine();
+        applyMixerToAudioGraph();
+        scheduleSave();
+      });
+
+      /* --- Song parts: drawings as bars ---------------------- */
+      const PART_LETTERS = 'ABCDEFGH';
+
+      function partStrokesSnapshot() {
+        return state.strokes.map((s) => ({
+          ...s,
+          points: s.points.map((p) => ({ x: p.x, y: p.y }))
+        }));
+      }
+
+      function capturePart() {
+        const idx = state.parts.length;
+        const name = PART_LETTERS[idx % PART_LETTERS.length] + (idx >= PART_LETTERS.length ? Math.floor(idx / PART_LETTERS.length) + 1 : '');
+        state.parts.push({
+          id: 'part-' + Date.now().toString(36) + '-' + idx,
+          name,
+          strokes: partStrokesSnapshot(),
+          drumBars: drumPatternList(),
+          loopBars: state.loopBars
+        });
+        state.parts = state.parts.slice(-12);
+        state.songOrder = state.songOrder.filter((id) => state.parts.some((p) => p.id === id));
+        renderSong();
+        scheduleSave();
+        showToast('Part ' + name + ' saved. Press + to add it to the order.', 'success', 3000);
+      }
+
+      function loadPart(id, fromSong = false) {
+        const part = state.parts.find((p) => p.id === id);
+        if (!part) return;
+        replaceStrokesWith(part.strokes.map((s) => ({
+          ...s,
+          flash: 0,
+          lastTriggeredAt: 0,
+          lastNoteIdx: -1
+        })));
+        state.selectedId = null;
+        state.drumBars = normalizeDrumBars(part.drumBars);
+        state.drumEditBar = 0;
+        if ([1, 2, 4].includes(Number(part.loopBars))) state.loopBars = Number(part.loopBars);
+        ensureDrumBars();
+        broadcastRestore();
+        broadcastNet({ type: 'drum_pattern', drums: drumPatternAt(0), bars: drumPatternList() });
+        refreshTimelineViews();
+        renderDrums();
+        renderDrumMix();
+        renderSong();
+        scheduleSave();
+        if (!fromSong) showToast('Part ' + part.name + ' loaded', 'info', 1600);
+      }
+
+      function checkSongStep(prevX, currX) {
+        if (!state.songMode || state.songOrder.length < 2 || !state.playing) return;
+        if (!(prevX > 0.7 && currX < 0.3)) return;
+        state.songIndex = (state.songIndex + 1) % state.songOrder.length;
+        loadPart(state.songOrder[state.songIndex], true);
+        updateSongChrome();
+      }
+
+      function updateSongChrome() {
+        if (!tlSongPlay) return;
+        tlSongPlay.classList.toggle('active', state.songMode);
+        tlSongPlay.setAttribute('aria-pressed', String(state.songMode));
+        tlSongPlay.textContent = state.songMode ? 'Stop order' : 'Play order';
+        const chips = tlOrder.querySelectorAll('.tl-order-chip');
+        chips.forEach((chip, i) => chip.classList.toggle('active', state.songMode && i === state.songIndex));
+      }
+
+      function renderSong() {
+        if (!tlParts) return;
+        tlParts.innerHTML = '';
+        tlOrder.innerHTML = '';
+
+        if (!state.parts.length) {
+          const hint = document.createElement('span');
+          hint.className = 'tl-song-hint';
+          hint.textContent = 'No parts yet. Press + Part to save this drawing as part A.';
+          tlParts.appendChild(hint);
+        }
+
+        state.parts.forEach((part) => {
+          const wrap = document.createElement('span');
+          wrap.className = 'tl-part';
+
+          const load = document.createElement('button');
+          load.type = 'button';
+          load.className = 'chip-btn tl-part-load';
+          load.textContent = part.name;
+          load.title = 'Load part ' + part.name + ' (' + part.strokes.length + ' lines)';
+          load.addEventListener('click', () => loadPart(part.id));
+
+          const add = document.createElement('button');
+          add.type = 'button';
+          add.className = 'tl-part-add';
+          add.textContent = '+';
+          add.title = 'Add part ' + part.name + ' to the play order';
+          add.addEventListener('click', () => {
+            state.songOrder.push(part.id);
+            renderSong();
+            scheduleSave();
+          });
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'tl-part-del';
+          del.textContent = '×';
+          del.title = 'Delete part ' + part.name;
+          del.addEventListener('click', () => {
+            state.parts = state.parts.filter((p) => p.id !== part.id);
+            state.songOrder = state.songOrder.filter((id) => id !== part.id);
+            state.songIndex = 0;
+            if (state.songOrder.length < 2) state.songMode = false;
+            renderSong();
+            scheduleSave();
+            showToast('Part ' + part.name + ' deleted', 'info', 1600);
+          });
+
+          wrap.append(load, add, del);
+          tlParts.appendChild(wrap);
+        });
+
+        if (!state.songOrder.length) {
+          const hint = document.createElement('span');
+          hint.className = 'tl-song-hint';
+          hint.textContent = 'The order is empty. Press + on a part to add it here.';
+          tlOrder.appendChild(hint);
+        }
+
+        state.songOrder.forEach((id, i) => {
+          const part = state.parts.find((p) => p.id === id);
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip-btn tl-order-chip';
+          chip.textContent = part ? part.name : '?';
+          chip.title = 'Remove slot ' + (i + 1) + ' from the order';
+          chip.addEventListener('click', () => {
+            state.songOrder.splice(i, 1);
+            if (state.songIndex >= state.songOrder.length) state.songIndex = 0;
+            if (state.songOrder.length < 2) state.songMode = false;
+            renderSong();
+            scheduleSave();
+          });
+          tlOrder.appendChild(chip);
+        });
+
+        updateSongChrome();
+      }
+
+      tlCapturePart.addEventListener('click', () => { capturePart(); });
+      tlSongClear.addEventListener('click', () => {
+        state.songOrder = [];
+        state.songIndex = 0;
+        state.songMode = false;
+        renderSong();
+        scheduleSave();
+        showToast('Play order cleared', 'info', 1600);
+      });
+      tlSongPlay.addEventListener('click', () => {
+        if (!state.songMode && state.songOrder.length < 2) {
+          showToast('Add two or more parts to the order first.', 'warn', 2600);
+          return;
+        }
+        state.songMode = !state.songMode;
+        if (state.songMode) {
+          state.songIndex = 0;
+          loadPart(state.songOrder[0], true);
+          showToast('Playing part order. The canvas changes at each part.', 'info', 2800);
+        } else {
+          showToast('Play order stopped', 'info', 1600);
+        }
+        renderSong();
+      });
+
+      /* --- Save and open a session file ---------------------- */
+      function exportSessionFile() {
+        const data = sessionData(600);
+        data.v = 3;
+        const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+        const fileName = 'airwave-' + stamp + '.json';
+        const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        showToast('File saved. Open it later with "Open file".', 'success', 3200);
+      }
+
+      function importSessionFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result));
+            if (!applySession(data)) {
+              showToast('This file is not an AirWave session.', 'error', 3200);
+              return;
+            }
+            renderTimeline();
+            renderDrums();
+            renderInspector();
+            renderDrumMix();
+            renderSong();
+            showToast('File opened. Keep working on it.', 'success', 3000);
+          } catch (_) {
+            showToast('Could not read this file.', 'error', 3200);
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      tlExportBtn.addEventListener('click', exportSessionFile);
+      tlImportBtn.addEventListener('click', () => tlImportFile.click());
+      tlImportFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        importSessionFile(file);
+        e.target.value = '';
+      });
 
       /* --- Clips UI ------------------------------------------ */
       function strokeSpan(s) {
@@ -6518,8 +7784,11 @@
         timelineToggleBtn.setAttribute('aria-pressed', String(next));
         if (next) {
           toggleMixer(false);
+          toggleSynth(false);
           renderTimeline();
           renderDrums();
+          renderDrumMix();
+          renderSong();
           renderInspector();
           if (tlTimer) clearInterval(tlTimer);
           tlTimer = setInterval(updateTimelinePlayhead, 90);
@@ -6599,6 +7868,22 @@
         check('guide has three steps', document.querySelectorAll('#guideCard [data-step]').length === 3);
         check('timeline drawer present', !!document.getElementById('timelineDrawer'));
         check('four drum voices exist', ['kick', 'snare', 'hat', 'clap'].every((k) => Array.isArray(drumPatternAt(0)[k])));
+        check('twenty-five moods exist', Object.keys(MOODS).length === 25);
+        check('twenty-five scales exist', Object.keys(SCALES).length === 25);
+        check('twenty-five fx presets exist', Object.keys(FX_PRESETS).length === 25);
+        check('half of the moods are wild', Object.values(MOODS).filter((m) => m.wild).length === 13);
+        check('half of the scales are wild', Object.values(SCALES).filter((s) => s.wild).length === 13);
+        check('half of the fx presets are wild', Object.values(FX_PRESETS).filter((f) => f.wild).length === 13);
+        check('drum mixer exists', Object.keys(state.drumMix).length === 4);
+        check('fx preset buttons exist', document.querySelectorAll('#fxPresetGrid .fx-preset').length === 25);
+        check('song parts panel exists', !!document.getElementById('tlParts'));
+        check('session file buttons exist', !!document.getElementById('tlExportBtn') && !!document.getElementById('tlImportFile'));
+        check('synth plugin exists', !!document.getElementById('synthDrawer'));
+        check('four synth tabs exist', document.querySelectorAll('#synthTabs .synth-tab').length === 4);
+        check('four wave shapes exist', document.querySelectorAll('#waveRow .wave-btn').length === 4);
+        check('five eq bands exist', document.querySelectorAll('#eqBands .eq-band').length === 5);
+        check('every synth voice has a wave', Object.values(state.synth).every((v) => typeof v.wave === 'string'));
+        check('eq has five bands', ['low', 'lowMid', 'mid', 'highMid', 'high'].every((k) => typeof state.eq[k] === 'number'));
         check('every bar has a drum pattern', state.drumBars.length >= state.loopBars);
         check('pan and send exist on every channel', Object.values(state.mixer.channels).every((ch) => typeof ch.pan === 'number' && typeof ch.send === 'number'));
         check('three canvas tools exist', ['draw', 'select', 'erase'].every((t) => !!document.getElementById('tool' + t.charAt(0).toUpperCase() + t.slice(1) + 'Btn')));
@@ -6680,7 +7965,17 @@
          ========================================================= */
       updateAudioUI();
       updateRoomUI();
+      buildMoodOptions();
+      buildScaleOptions();
+      buildFxPresets();
+      buildSynthTabs();
+      buildWaveRow();
+      buildEqBands();
       updateTuningUI();
+      syncMixerUI();
+      syncSynthUI();
+      renderDrumMix();
+      renderSong();
       updateTrackingChip();
       buildReactionTray();
       restoreOnBoot();
