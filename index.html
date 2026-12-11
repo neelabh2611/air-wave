@@ -1218,6 +1218,196 @@
     .dock-cluster:last-of-type { position: relative; }
 
     /* =========================================================
+       SEE EACH OTHER: call cards as small prints
+       ========================================================= */
+    .call-stack {
+      position: fixed;
+      top: 62px;
+      right: 14px;
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 150px;
+      pointer-events: none;
+    }
+
+    .call-card {
+      background: var(--paper);
+      padding: 5px 5px 4px;
+      border-radius: 2px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      transform: rotate(0.6deg);
+    }
+    .call-card:nth-child(even) { transform: rotate(-0.8deg); }
+
+    .call-card video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      background: var(--ink-3);
+      filter: saturate(0.9) contrast(1.02);
+    }
+
+    .call-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 4px 1px 0;
+      font-family: var(--mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .call-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .call-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: #8A3B45;
+      flex-shrink: 0;
+    }
+    .call-live::before {
+      content: '';
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #C0495A;
+      animation: livePulse 1.6s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* =========================================================
+       REACTIONS: cut-out stickers from the sheet
+       ========================================================= */
+    .reaction-tray {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 34;
+      display: grid;
+      grid-template-columns: repeat(4, auto);
+      gap: 7px;
+      padding: 9px;
+      background: var(--ink-2);
+      border: 1px solid var(--line-2);
+      border-radius: 4px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+    }
+    .reaction-tray.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .reaction-pick {
+      appearance: none;
+      border: 0;
+      padding: 0;
+      width: 58px;
+      height: 58px;
+      background: var(--paper);
+      border-radius: 1px;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.14s var(--ease);
+    }
+    .reaction-pick:hover { transform: translateY(-3px); }
+    .reaction-pick img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .reaction-pick span {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 1px 0;
+      font-family: var(--mono);
+      font-size: 0.42rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: rgba(237, 231, 214, 0.92);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #reactionStage {
+      position: fixed;
+      inset: 0;
+      z-index: 26;
+      pointer-events: none;
+    }
+
+    .reaction-float {
+      position: absolute;
+      width: 104px;
+      padding: 5px 5px 3px;
+      background: var(--paper);
+      border-radius: 2px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      animation: reactionRise 3s var(--ease) forwards;
+    }
+    .reaction-float img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+    }
+    .reaction-float .rf-name {
+      padding-top: 3px;
+      font-family: var(--mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    @keyframes reactionRise {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.86) rotate(-3deg); }
+      12% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(1.5deg); }
+      75% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -46px) scale(1.02) rotate(-1deg); }
+    }
+
+    /* The sticker tray takes the same spot as the hint banner. Hide it while picking. */
+    body:has(.reaction-tray.open) #hintBanner { opacity: 0; }
+
+    .admit-sticker {
+      display: block;
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      padding: 3px;
+      margin-bottom: 10px;
+      border-radius: 1px;
+      background: var(--paper);
+    }
+
+    /* =========================================================
        RESPONSIVE
        ========================================================= */
     @media (max-width: 900px) {
@@ -1257,6 +1447,9 @@
       .bottom-dock .bpm-label { min-width: 0; }
       .manual-title { font-size: clamp(3.4rem, 21vw, 6rem); }
       .manual-inner { padding: 18px 16px 24px; }
+      .call-stack { top: 86px; right: 8px; width: 104px; gap: 7px; }
+      .reaction-tray { bottom: 116px; gap: 6px; padding: 8px; }
+      .reaction-pick { width: 50px; height: 50px; }
     }
 
     @media (max-height: 720px) {
@@ -1301,7 +1494,7 @@
         <div class="manual-step">
           <span class="manual-step-num">03 — Together</span>
           <h3>Invite</h3>
-          <p>Create a room and share the code. Friends draw in the same space, in real time.</p>
+          <p>Create a room and share the code. Friends draw in the same space, in real time. Turn on Cam to see each other. Send a sticker when a loop hits.</p>
         </div>
       </div>
       <div class="manual-name">
@@ -1320,6 +1513,9 @@
 
   <video id="webcamVideo" playsinline muted autoplay></video>
   <canvas id="stageCanvas"></canvas>
+
+  <!-- Remote cameras: one printed card per person -->
+  <div id="callStack" class="call-stack" aria-live="polite"></div>
 
   <!-- Top 3-Zone Spatial HUD -->
   <header class="top-hud">
@@ -1576,6 +1772,11 @@
           <span id="cameraBtnText">Start Camera</span>
         </button>
 
+        <button id="callBtn" class="btn" title="Share your camera with the room" aria-pressed="false">
+          <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>
+          <span id="callBtnText">Cam</span>
+        </button>
+
         <button id="mouseModeBtn" class="btn active-mouse" title="Toggle mouse/touch drawing">
           <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
           <span id="mouseBtnText">Mouse Draw</span>
@@ -1636,14 +1837,24 @@
           <button class="clear-opt" data-clear="mine" role="menuitem">My strokes only</button>
         </div>
 
+        <button id="reactBtn" class="btn" title="Send a reaction sticker">
+          <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>
+          <span>React</span>
+        </button>
+
         <button id="lowPowerBtn" class="btn" title="Low camera mode and performance overlay">Low</button>
       </div>
     </footer>
   </div>
 
+  <!-- Reaction stickers, cut from the sheet -->
+  <div id="reactionTray" class="reaction-tray" role="menu" aria-label="Send a reaction"></div>
+  <div id="reactionStage"></div>
+
   <!-- Host approval modal -->
   <div id="admitModal" class="modal-backdrop">
     <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="admitTitle">
+      <img id="admitSticker" class="admit-sticker" alt="" />
       <div class="modal-title" id="admitTitle">Let them in?</div>
       <div class="modal-desc" id="admitDesc">Someone wants to join your room.</div>
       <div class="modal-actions">
@@ -1713,6 +1924,19 @@
       };
 
       const RANDOM_NAMES = ['Drift', 'Echo', 'Nova', 'Pulse', 'Aura', 'Vega', 'Lyra', 'Flux', 'Zephyr', 'Prism'];
+
+      /* Cut-outs from the sticker sheet. One face per moment. */
+      const STICKERS = {
+        mindblown: { label: 'Wow', src: 'data:image/webp;base64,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' },
+        cry: { label: 'Crying', src: 'data:image/webp;base64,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' },
+        bored: { label: 'Wait', src: 'data:image/webp;base64,UklGRkAJAABXRUJQVlA4IDQJAADwMACdASqoAKgAPpFCm0qlo6MhphIcELASCWUAz9T2Uh4DJZ31WmCXkDq1BDdeLOHBR9ItpKd+rYZoo4PI2n9wXcPa1tjlcYFFE0z7aFstGpj3ylE5TEqVWcaAquLHPx5ZBL3zopVzsCa2S5U/iA5dmhx6FfQ36K0d0NW+PS5N7OScvBVub/1JrQDSJghgv7vcLZDWRcDAm5PUlk3vayMxYja+0lxLNAIZdYtScuCiCzbtn8Ed10WzD85lyTvWggxcPFetDXyL6g/6jAPX6dfzDItgv2FmhnXq1C0iiRHpvx6dW6InJDdFPPK9WPIvsnL9VYlkoQBpcy1sLZAbRK5PGcHtd++sU5/wx70TpzJXSmzbecUveqJyIQiUkdo2nd3XKaMfzj9OS4oen7FfTyL8W9z8ogWOB4OwWPua8qmSZgSFS5b/dOEmzNgRFAg6jT0F+IxdsHmD210PRxHSk4T7CMwSE7yakuWh8G7lBQGknxyo9jQaFT90tzvYuEEVVvV8B9xyS6wqfpP6veckxXMQAP7494ekllkds4NaAgTj/LlVTEnTbtxKTi0YzJpfPZ4PrDKZyif+BP/QB166P+8CShhom4SAhqsQtx8MOF87N0ayZDQGmkaysNUEJt74w2eQKZN5FLlvAZDZNAOWyjP1ImcvRxWswgrb+GXVzjnfM8oiJMfW2BroBvIhe6Jb/mdEA8YWXTJPrtLY45Y88D+mpI7HUkaKqEXN7xBjkwwMFlkJmEZdMGWxrUcspBd7shrX7eX1Jx4XWPnyyYbo51nZPp7kKdzvUi45JYG0vEJgDkkBqbJw0kTgqTPtw3WYOv4a8WIab+vZlQaedjwhRFfVL4bagiYST4gKijLYeZ6+hO7BsiZ+ESLl34GKcYoVYC7w8gMescNqZlQtmkZHkbrGTWEGXWS+mJscFHeJR/rGMLzdsB9wjuxqrS98jChFIS0w7emQD3Uu8O0Hl20CrQxnLkC6Mof2tXV7CIvUk+37iQABxru/wCHiRuijh7apOk3uBRUAT2EPDIC1e6Qp+yReJ1Sre+YP44piFSMHLFtKP+8j0DXi5w3Z2Al7s7cnPCg1pDjUvG5cukltZoCywFYT2lYLZPqMJCbb/cboynQh8IhHnq1qA+GqRhEslKSaZYZjMdEdBkjPqojVefFy5tXW5cK61JnKLJB0SzZjUo8PsZf+T31LMzjyjfVlGjeDSaGZuytG5oNe9Sit96qwUrrcu1tnADMcRKxZm5grp2bP5uEWN0+9J6oQmEutTdsAIRvh8qlepNdJC8UTS4xeu39OCk2bDrLdiphTyqwMeFYDVMMInfvrCAIbI7RY/pHvBXs4ZIB/ZDJA3X0hwnldyJ5GidtoLI3LozRXTYzsnX4o7b6JCNvjZiC3D2z8kyJ8jAM+LuN56fbP6M5VJw5CrB7mTO1r5evNLtCFgLQ6nEfGURZgRMhCx95/zrM9R6o8WozMwWdeITM91WUSYVREwjmUN50SgY0+LW6l0shvfuG9o89pCMtzBaP60CkBvt6gXWrfBqTplJDuGf21k3E7XBNIU5iF0406t6QlKv9d5RNyLz97eIIbk3WtEN89n2lXDADceJooboOa1PdtVK7OEVVXx9p/B3//OdwbkUsCCpWtlKSu13WirXLQOdlFtv69ZfD438clXeQctrsb3N+2acE2dzUNof4bvhLsC/4Ma+ihB9lmdpZYR2n7ztdnlPzhXQi8Z8bV45APNPuJfREfovuDp0uDt9n4Yf2Blq5zI7goFRpwvT2bbXtgVDbYbxaXxaDYobe8pBOoR4HcSB45c6lBVidY2ynbjh+xynS2w4UPyAShkHWHvRSV10yRg8SkcHBo20J/sa5YzVh/QWD+ozwOvtpN251QcBT/rWR9Hw5IL1jTr+Flyc9l7NWa/k51OScMYYECcxUt+oE5sbzpyZ3hjZ6c0cyitxnSUOauxVgKvoYRaWTLROhGrv09CHFCsno/pf1K9jAx+EzepMX7H9pFMKeX3i++Jvjpjs47IM3nInAzQjuR7NN4Waz0zynmrRBlInRBkBPKqKnkRYOrxOFBSAE8Aj2Y4IsiJJMohOSTjF4WjbAJ3YJ4wOlp2wbGVNxEEaTO1SHddfZCi/iAzES6rzJCGvq71YtybgRhnKWE2lp7mPha0wLnuO6tLbSPMqm3db2eEdaUcknAXM8I8iOQhDqpyosQKN++q5CJ8Qt8TJ2o/e6Lv3WQwi+SapCQBEh2cE8FcfVHIFoXudNvdYVxF8f2Yhr4SoD8Z5dOxHs/L+/rXHAsWZ+EnasWfYajQNOKYDbDyoZApG99xbLqGADhqKYL3aNFCrFzT9lnU1N14GCSthb6tuXBk+6v1HsuNnnKxxRq9RRTOTcuST0LcUq23aCcG7wDqOFOp9iO9A23jtfpzKGgZJxKFV/MjV7jSf4x53fiZGsTdEtiQ+5xJzn10bZXUbdtfzo/M06hV+/HJs7xDsCx45Plz6J8ygax3TshBrJhZP6rsJMkZI6O2U10BdUuNj1sn1wB8C28VDmQXIUNo5/iMgxbTIByY77dZCDFFL2B3oW9ARHoB+qhGMOJXniCrY3vodCYYa37b7QIrYnSFuE+mS8jPC1IqHseRGgcD1aVkLhkfztVAjRDRcC2kSavhrbdisBQeWWpUz/K8RxDpESvteIfxmof7/CzhiWUgC55JMpOf9VH5JomTvN/YPMUJ/NPgFQiOLhzVXxafO9CuPSCEmM/qUDHkdQkbkFl+MOKe4BtKZKLHdSdGo/zlNmIkofu3k/fyWFOjgZ/XNaL2IBn/LV7+lsVEyqVo3M1n26o6DLttbzft5CIchbYGG+lOIIBbhSnH3A6FL7CqnLIeYNeIYhybsMaQV2QbBtHXfbCChe12ncMvsm1ClPbrtc/mjczyPd6Feg9WPjfbYEVyqYvem1TfwnNxZiHKiFUpCYBo1o0vTqpIHonp+X1vUNwpU17bOQxFXJV8/Es6LbDG0JFjNg/Dc37E/3EOV1u1KcEpxFxDxhjQWOsY1EVqBjZrsR6Hjs/BkyU9s54Uwf6R5d7wm00Iy+7Y3+ch46IqTniQ693tgvLCDilealcvW4WxdiaX1jGwKWLjOs3aFc+nigRB+RVYtAPOl1ZCleAAAAA' },
+        hmm: { label: 'Hmm', src: 'data:image/webp;base64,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' },
+        sideeye: { label: 'Side eye', src: 'data:image/webp;base64,UklGRhYKAABXRUJQVlA4IAoKAABQQACdASqoAKgAPpFAmkklo6IhJvWOCLASCWMIcAGKzEa+ZgHAkIriC7ilm1DdEBQ2aZIZf0QhX2vQIZQqA8oxDhKIHxp24oC+CyItutZTuLKSRo2bddCiiGvR7ZTzbiJxXucCwGJBomUBPBEmfA85xy5pnTwdUfMJYcKoOHg0A/6OHrz3KkgY9eCrRQN9eziQI5wyxTjy9IWvlV0vynHO0iidv8OLkEb7DoDQkhBK6wKgWbv9HTf1s5k3ZjzGqZE3oyEJ/I237cGOJmZesJX72P9vbBBmVuls7TvnMvAVIEs7ihxhfF7aqOFDXC4BlxIEDSHw/gZmnvpesfckhvZLrr5xLO9fnqa08GYK/7fu73OXn1BozDrHClU297Gg8Y9aQdqHPzmjIImpJ8kr320HtY/SqOzHTi6TeFvmN4btnDMdD1UAP7BXsHFdaKR47Q/nzAO3Q8DI4RkTxdzvK5MXIrHDYTlIRxma+Mmn8LxxkOAfeRYCWnPObeab4ZErmieL8SeotGCdxaC/wTkV+Ew/qfsJpv3k/Ou1nMaKyt/cCE4uawQa5WbxGsZV61yNKkpA6108pUwUZ5DKlcOXra7nUrkfSvvh3r6x/e4WDFVANkLD4l8Ud6mwJbsa4IVpCEd2SzX9PIyjgrEXq6p7AK+HeAy7KUUKQ/Xa18xopEqHR4zydD0oCkbCTpPQAP6k4Loj6NfQtsKZ6GDq/mXvm1MUh+yNiIekfEnIWsO3tpeR1pUhDyWtFtnGcUmWNjWOlayQC2WSDZTXS1gXiKm0Vxb5CFeiDroZrLkFH0I3S3x5l4KZsLotA6AhPQ3gdIzTtbaSAInyUrgsvdTzUcbDJlerdkAMVufAjdXe3aHi82znQ/zqlGXRPOvZxY8bI+xMiK1XJ6uHHOpqWRFN28eiwF4ie24P240hazdxXfb8QtXqcqMk9OzFia1Pa1+4q/p18zM3MdIVbH74XWG307tb1GIAfn6wSsU15R8ZXgKiDD+6jrE3H9Y7WIsM49PaB2D+eJUDGT/igwEfCTkxh9bQl5GDqJjzUHmOYc5SSuJH2agkUpZAGzLAp/zvRlRnDa9+xwO63qM2AWhP6XWnSDiwSTWYfdb5e9QAgvgw6McTTCZb++UltR3OmzcDcJqd3wqqWtVlA0VXKbvARmbqIHt0jO+AjViOUKweY9GpBjf/ySpiwNFc17OQmO8mndYGVBpDI3t4fcR1ip3rRnc0eN0uxgbuy0I35D+qQaLAqfevni7OFHBTpEVVDs4u4vAaBzs9QzQFTd4AYwhZNm1ayFZer6WaIOKRvzzKDIp+js2D8UDS56lBGX/MBcnzPLEcyIDc3KGysdyp4gn5L6ZkUfYcYYca4YA94AQj5Covr0Cff59tk74rvMpqFK63A30vxyb4R8ZEbaYD9X80tJvrDUs5SYkXQmMQ8Bml2w8mMN56/He/xXMSIRq6eQWY5aEFUAX2RgmupteNNjghthL8ftCPx4ssAQ6UJ/s72W5k2Ffc/8UuHEQr+zxVaVox9wERTuOiGarzednjnFguYGf76v6o5oLJ9lzWn0nYVV2w427WJstRZ/IUuJEFosW5N58DIV2u3KiC9EQ0C8Tfw+dlAjkYeiMh9gasUXKdlWKezyH3VBxPuoQ3DbXFts6HSDr3ZsrKoe5AXCMR3tUMiDKw7koH2hyKCSY5ncfy2qcSD0Y10typRkd6lmFomU6V02V8PR1067xJRgrbavxi7mARVTXMRSBiel5Ot/3k1rVXmUl7MgmrsYxWBXt8DMKXZA62OcT6DOmipDRKPW39ZoHYubjmLBEzdf9HlF6ZEB5gvErgQggd/848fwYwNF26I345ANOYPE/qgy2gJsAdBkP4XQae8CAUacmkRDXFDCH1PPHoew3PCN8pZ1ZVI8K0RLp+mR3VBQu04ZuL7y1tjcLa+Lv3PvKjL5DxKjPzTm9tZZy/cGeb/gntTmi1iPKqAvk242cXMGPilkk5phLXhuMNkHJulFwSFYZJKqP5ZxaB9Whk7SdHIbxoG9yF9O30TPRc5nzT6LMd58arhBleRSAJJasEkhTRX9WJB918ZV39ir2HQCwM6IknHv5Z0LaUOhxIrsIKjrCscsE6960xfIKQZwnJREXgK1lTAtpg1K/F39zFONzC3229/gncxUG/XU8tDY0ka3m9wSkWc4Xqbbrok98J26ozBaC38RsYxqkMU4Z9V4mGJnw4ytA9zJWzhwhAYBEWUN5z9iFtDZjt7UKjt6n51k6QEwI3iz97QlUpKuLooq7sKdxJA9sjC5wIPCigvSv5pgLIDpNcNuY+WVlGkpxzeAlqqOCk7ZzvMFW3WS1mVQv02sUYZfo40AzKyFSG7nSLWG0q9XTn/AIHTYsZm78e1uiaxzZHDwIr1v5eJhFwd8yGP+RFBQBobziTbI63lzniHzSBSKAdKQ/h+rsjJptvwBhbjVvpW4gnxvod3TIhehBcVvuMncqHbeGKiM8eFOZFuia7moy6XQ04LRICTLlOJ3TbzINsyswBKWHb359JQt88CoAk+ZuvsfFC8kfXitwO2j2ExwPDj5M+ve966LRXPVRhGDp/k4s8JCKXF8syzlV3cyBvva5hEOzz11OJv8wDTt2y21gqDv+XZfj41IrmcBCGE1aY9XqQYjfpTVUJUA7Gx+jPx6el37zyh58Qx1bnmdvSk+ANjVxvWuLmkZ1fdh++Mg82+fcon8jHWN4ja1Dcbxq+/XcAlQAp3d4PtOV6mMyVZ7hSSrvn8fRWqrhrM0sUgX2wARwLYUd2aqVlD+HfqWCHHId9Y9+ZqMvihWkOQQ/yr1AEcBmksuOAu0IqWMTcIo+MePVQHzY6BXAPajoikdxKxio3qmwUy1+NA/iZ4k13EAZK8yYTU98WfwTgHy9nhci3kVLCsCqm34rWarLz7OxNF9AIfTmXW7ibdLd/8VLK+k76VJgxzxJpA3Ka+HuQiclsbDyjLytfXAdhQE+ZcGZjBhGeN9a41r0ClAehvV9mIsWW+7chxahpbTxLEjC0bEveRY9jQAmii6MiTVKphS6nQBDDgzqLHi9epr+SGn4pb/hnJ58xnX8f0fCKfStLyDIwzOYkn8z+W7ICyjBwzDjy6oA2oE2oGtC0HFHmQbB2q4V0fBgD0q2KNx9O6Xy4+TQ6QrJNSu0sqXB5h/UdwW0coyrNMezl7LWeuhz5us1kmF+wxKUgS6Q6eJO/dBGLqFHPvBmFIhWKT4hJRcYdKXeqK2fXiAQhpJpmUt+4kKqyNVlu7P214IHLwLiifLPeufTney+QdB+osvyNr6iiWyIl1cPz6fzHZ+75//wRamc12Jro2ysx3YrM9l+vEFQlaapJsw8rPB/nhQFAwL6bEciaKYhL+DnlktL20qp32nnIOGA9zUWRmPpJRl4AAAABsFGdNzIAAAAAAA==' },
+        fine: { label: 'Fine', src: 'data:image/webp;base64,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' },
+        shh: { label: 'Shh', src: 'data:image/webp;base64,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' },
+        confused: { label: '???', src: 'data:image/webp;base64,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' }
+      };
+      const STICKER_ORDER = ['mindblown', 'cry', 'bored', 'hmm', 'sideeye', 'fine', 'shh', 'confused'];
 
       /* =========================================================
          2. APPLICATION STATE
@@ -2565,6 +2789,11 @@
       }
 
       function stopCamera() {
+        // The call can borrow the hand camera. If it does, the call goes off with it.
+        if (callStream && callStream === mediaStream) {
+          broadcastNet({ type: 'call_off', peerId: peer && peer.id });
+          stopCallShare(true);
+        }
         state.cameraRunning = false;
         state.handDetected = false;
         state.handLandmarks = null;
@@ -2838,6 +3067,8 @@
       }
 
       function cleanupPeer() {
+        admittedPeers.clear();
+        stopCallShare(false);
         if (clockSyncInterval) {
           clearInterval(clockSyncInterval);
           clockSyncInterval = null;
@@ -2950,6 +3181,7 @@
         updateRoomUI();
 
         peer = createPeerInstance(PEER_PREFIX + code);
+        peer.on('call', handleIncomingCall);
 
         peer.on('open', (id) => {
           migrateLocalOwnerId(id);
@@ -2980,6 +3212,8 @@
 
           conn.on('close', () => {
             hostConnections.delete(conn.peer);
+            admittedPeers.delete(conn.peer);
+            dropPeerCall(conn.peer);
             const left = state.remoteCursors.get(conn.peer);
             state.remoteCursors.delete(conn.peer);
             renderCollaboratorAvatars();
@@ -3022,6 +3256,7 @@
         updateRoomUI();
 
         peer = createPeerInstance();
+        peer.on('call', handleIncomingCall);
 
         peer.on('open', (id) => {
           migrateLocalOwnerId(id);
@@ -3038,6 +3273,7 @@
             clearTimeout(connectTimeout);
             // Connected to the host, but the host still has to let us in.
             showToast('Waiting for the host to admit you...', 'info', 4200);
+            showReaction('bored', 'Waiting for the host', 0.5, 0.62);
             updateRoomUI();
 
             const url = new URL(window.location.href);
@@ -3107,7 +3343,7 @@
             return;
           }
           const admitted = state.remoteCursors.has(msg.senderId);
-          if (admitted && ['cursor_move', 'stroke_start', 'stroke_point', 'stroke_end', 'undo_stroke', 'clear_canvas', 'restore_state', 'bpm_change', 'tuning_change'].includes(msg.type)) {
+          if (admitted && ['cursor_move', 'stroke_start', 'stroke_point', 'stroke_end', 'undo_stroke', 'clear_canvas', 'restore_state', 'bpm_change', 'tuning_change', 'reaction', 'call_off'].includes(msg.type)) {
             broadcastNet(msg, msg.senderId);
           }
         }
@@ -3249,11 +3485,13 @@
           case 'join_ok': {
             state.peerConnected = true;
             updateRoomUI();
+            if (callStream && state.roomCode) callOnePeer(PEER_PREFIX + state.roomCode);
             break;
           }
 
           case 'join_denied': {
             showToast('The host did not admit you.', 'error', 4000);
+            showReaction('sideeye', 'The host', 0.5, 0.6);
             const url = new URL(window.location.href);
             url.searchParams.delete('room');
             window.history.replaceState({}, '', url.toString());
@@ -3275,6 +3513,17 @@
               state.tuning = { ...state.tuning, ...msg.tuning };
               updateTuningUI();
             }
+            break;
+          }
+
+          case 'reaction': {
+            const from = state.remoteCursors.get(msg.senderId);
+            showReaction(msg.sticker, msg.name || (from && from.name), from ? from.x : 0.5, from ? from.y + 0.06 : 0.62);
+            break;
+          }
+
+          case 'call_off': {
+            if (msg.peerId) dropPeerCall(msg.peerId);
             break;
           }
         }
@@ -4496,13 +4745,250 @@
             renderCollaboratorAvatars();
             showToast(msg.name + ' joined the room', 'success', 2400);
             broadcastNet(msg, msg.senderId);
+            admittedPeers.add(conn.peer);
+            if (callStream) callOnePeer(conn.peer);
           } else {
             conn.send({ type: 'join_denied' });
             setTimeout(() => { try { conn.close(); } catch (_) {} }, 80);
             showToast('Join denied', 'info', 1800);
+            showReaction('sideeye', 'Room ' + state.roomCode, 0.5, 0.6);
           }
         } catch (_) {}
         setTimeout(showNextJoinRequest, 300);
+      }
+
+      /* =========================================================
+         SEE EACH OTHER: a camera call that runs beside the drawing
+         ========================================================= */
+      const callStack = document.getElementById('callStack');
+      const callBtn = document.getElementById('callBtn');
+      const callBtnText = document.getElementById('callBtnText');
+
+      let callStream = null;          // the stream we send to the room
+      let callOwnStream = false;      // true when we opened a camera just for the call
+      let callBusy = false;
+      // One call per direction. A call that we started can carry only our stream,
+      // so a new call carries our face when we turn the camera on later.
+      const outCalls = new Map();     // peer id -> call we started
+      const inCalls = new Map();      // peer id -> call they started
+      const callCards = new Map();    // peer id -> print card in the call stack
+      const admittedPeers = new Set(); // host side: peer ids that passed approval
+
+      function callPeerName(peerId) {
+        const c = state.remoteCursors.get(peerId);
+        return (c && c.name) || 'Guest';
+      }
+
+      function renderCallCard(peerId, stream, name) {
+        let card = callCards.get(peerId);
+        if (!card) {
+          card = document.createElement('div');
+          card.className = 'call-card';
+          const video = document.createElement('video');
+          video.autoplay = true;
+          video.playsInline = true;
+          video.muted = true;
+          const foot = document.createElement('div');
+          foot.className = 'call-foot';
+          const live = document.createElement('span');
+          live.className = 'call-live';
+          live.textContent = 'live';
+          const nm = document.createElement('span');
+          nm.className = 'call-name';
+          foot.append(live, nm);
+          card.append(video, foot);
+          callStack.appendChild(card);
+          callCards.set(peerId, card);
+        }
+        const video = card.querySelector('video');
+        if (video.srcObject !== stream) {
+          video.srcObject = stream;
+          const played = video.play();
+          if (played && played.catch) played.catch(() => {});
+        }
+        card.querySelector('.call-name').textContent = name;
+      }
+
+      function removeCallCard(peerId) {
+        const card = callCards.get(peerId);
+        if (!card) return;
+        const video = card.querySelector('video');
+        if (video) video.srcObject = null;
+        card.remove();
+        callCards.delete(peerId);
+      }
+
+      function clearCallCards() {
+        Array.from(callCards.keys()).forEach(removeCallCard);
+      }
+
+      async function getCallStream() {
+        // The hand tracker already holds the webcam, so share that same stream.
+        if (mediaStream) return { stream: mediaStream, owned: false };
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        return { stream, owned: true };
+      }
+
+      function maybeRemoveCallCard(peerId) {
+        if (outCalls.has(peerId) || inCalls.has(peerId)) return;
+        removeCallCard(peerId);
+      }
+
+      function callOnePeer(peerId) {
+        if (!callStream || !peer || !peerId) return;
+        if (outCalls.has(peerId)) return;
+        try {
+          const call = peer.call(peerId, callStream, { metadata: { name: localUser.name } });
+          if (!call) return;
+          outCalls.set(peerId, call);
+          call.on('stream', (remote) => renderCallCard(peerId, remote, callPeerName(peerId)));
+          call.on('close', () => { outCalls.delete(peerId); maybeRemoveCallCard(peerId); });
+          call.on('error', () => { outCalls.delete(peerId); maybeRemoveCallCard(peerId); });
+        } catch (_) {}
+      }
+
+      function callPeersNow() {
+        if (!callStream || !peer) return;
+        if (state.roomMode === 'host') {
+          admittedPeers.forEach((peerId) => callOnePeer(peerId));
+        } else if (state.roomMode === 'peer' && state.peerConnected && state.roomCode) {
+          callOnePeer(PEER_PREFIX + state.roomCode);
+        }
+      }
+
+      function handleIncomingCall(call) {
+        if (!call) return;
+        const peerId = call.peer;
+        inCalls.set(peerId, call);
+        try {
+          // Answer with our stream, if we have one. An empty answer still shows them to us.
+          call.answer(callStream || new MediaStream());
+        } catch (_) {}
+        call.on('stream', (remote) => renderCallCard(peerId, remote, callPeerName(peerId)));
+        call.on('close', () => { inCalls.delete(peerId); maybeRemoveCallCard(peerId); });
+        call.on('error', () => { inCalls.delete(peerId); maybeRemoveCallCard(peerId); });
+      }
+
+      function dropPeerCall(peerId) {
+        [outCalls, inCalls].forEach((calls) => {
+          const call = calls.get(peerId);
+          if (call) {
+            try { call.close(); } catch (_) {}
+            calls.delete(peerId);
+          }
+        });
+        removeCallCard(peerId);
+      }
+
+      function stopCallShare(announce) {
+        [outCalls, inCalls].forEach((calls) => {
+          calls.forEach((call) => { try { call.close(); } catch (_) {} });
+          calls.clear();
+        });
+        clearCallCards();
+        if (callOwnStream && callStream) {
+          callStream.getTracks().forEach((t) => t.stop());
+        }
+        callStream = null;
+        callOwnStream = false;
+        callBtn.classList.remove('active-cam');
+        callBtn.setAttribute('aria-pressed', 'false');
+        callBtnText.textContent = 'Cam';
+        if (announce) showToast('Cam off.', 'info', 2000);
+      }
+
+      async function toggleCallShare() {
+        if (callStream) {
+          stopCallShare(true);
+          broadcastNet({ type: 'call_off' });
+          return;
+        }
+        if (state.roomMode === 'solo') {
+          showToast('Create or join a room first, then turn on Cam.', 'info', 3200);
+          return;
+        }
+        if (callBusy) return;
+        if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('The camera needs a secure page (https).', 'warn', 4000);
+          return;
+        }
+        callBusy = true;
+        callBtnText.textContent = 'Starting...';
+        try {
+          const got = await getCallStream();
+          callStream = got.stream;
+          callOwnStream = got.owned;
+          callBtn.classList.add('active-cam');
+          callBtn.setAttribute('aria-pressed', 'true');
+          callBtnText.textContent = 'Cam On';
+          callPeersNow();
+          showToast('Cam on. The room can see you now.', 'success', 2800);
+        } catch (err) {
+          showToast('Camera unavailable. You can still draw and hear the room.', 'warn', 3800);
+          showReaction('fine', 'It is fine');
+        } finally {
+          callBusy = false;
+          if (!callStream) callBtnText.textContent = 'Cam';
+        }
+      }
+
+      /* =========================================================
+         REACTIONS: the cut-out sticker sheet, used where it helps
+         ========================================================= */
+      const reactionTray = document.getElementById('reactionTray');
+      const reactionStage = document.getElementById('reactionStage');
+      const reactBtn = document.getElementById('reactBtn');
+      const admitSticker = document.getElementById('admitSticker');
+
+      function showReaction(stickerKey, senderName, x, y) {
+        const sticker = STICKERS[stickerKey];
+        if (!sticker) return;
+        const card = document.createElement('div');
+        card.className = 'reaction-float';
+        const px = Math.max(0.08, Math.min(0.92, x === undefined ? 0.5 : x));
+        const py = Math.max(0.08, Math.min(0.86, y === undefined ? 0.64 : y));
+        card.style.left = Math.round(px * window.innerWidth) + 'px';
+        card.style.top = Math.round(py * window.innerHeight) + 'px';
+        const img = document.createElement('img');
+        img.src = sticker.src;
+        img.alt = sticker.label;
+        const nm = document.createElement('div');
+        nm.className = 'rf-name';
+        nm.textContent = senderName || 'Someone';
+        card.append(img, nm);
+        reactionStage.appendChild(card);
+        setTimeout(() => card.remove(), 3200);
+      }
+
+      function sendReaction(stickerKey) {
+        if (!STICKERS[stickerKey]) return;
+        showReaction(stickerKey, localUser.name, 0.5, 0.66);
+        broadcastNet({ type: 'reaction', sticker: stickerKey, name: localUser.name });
+        reactionTray.classList.remove('open');
+      }
+
+      function buildReactionTray() {
+        reactionTray.innerHTML = '';
+        STICKER_ORDER.forEach((key) => {
+          const sticker = STICKERS[key];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'reaction-pick';
+          btn.dataset.sticker = key;
+          btn.title = sticker.label;
+          const img = document.createElement('img');
+          img.src = sticker.src;
+          img.alt = sticker.label;
+          const label = document.createElement('span');
+          label.textContent = sticker.label;
+          btn.append(img, label);
+          btn.addEventListener('click', () => sendReaction(key));
+          reactionTray.appendChild(btn);
+        });
+        if (admitSticker) admitSticker.src = STICKERS.hmm.src;
       }
 
       /* --- Self tests ---------------------------------------- */
@@ -4539,11 +5025,21 @@
         check('clear menu present', !!document.getElementById('clearMenu'));
         check('host approval present', !!document.getElementById('admitModal'));
         check('two-hand control present', !!document.getElementById('twoHandBtn'));
+        check('remote camera panel present', !!document.getElementById('callStack'));
+        check('reaction tray has stickers', reactionTray.querySelectorAll('.reaction-pick').length >= 6);
         return out;
       }
 
       /* --- Wiring -------------------------------------------- */
       undoBtn.addEventListener('click', undoAction);
+      callBtn.addEventListener('click', toggleCallShare);
+      reactBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        reactionTray.classList.toggle('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (!reactionTray.contains(e.target) && e.target !== reactBtn) reactionTray.classList.remove('open');
+      });
       redoBtn.addEventListener('click', redoAction);
       twoHandBtn.addEventListener('click', () => setTwoHandMode(!state.twoHandMode));
       lowPowerBtn.addEventListener('click', () => setLowPower(!state.lowPower));
@@ -4608,6 +5104,7 @@
       updateRoomUI();
       updateTuningUI();
       updateTrackingChip();
+      buildReactionTray();
       restoreOnBoot();
       requestAnimationFrame(renderLoop);
 
