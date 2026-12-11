@@ -1051,6 +1051,34 @@
       color: #2C4633;
     }
 
+    .manual-name {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 320px;
+    }
+    .manual-name label {
+      font-family: var(--mono);
+      font-size: 0.56rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(22, 40, 28, 0.62);
+    }
+    .manual-input {
+      appearance: none;
+      border: 0;
+      border-bottom: 1px solid rgba(22, 40, 28, 0.4);
+      background: transparent;
+      color: #16281C;
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      padding: 4px 2px;
+      outline: none;
+      border-radius: 0;
+    }
+    .manual-input:focus { border-bottom-color: #16281C; }
+    .manual-input::placeholder { color: rgba(22, 40, 28, 0.3); }
+
     .manual-actions {
       display: flex;
       align-items: center;
@@ -1276,9 +1304,13 @@
           <p>Create a room and share the code. Friends draw in the same space, in real time.</p>
         </div>
       </div>
+      <div class="manual-name">
+        <label for="playerNameInput">Your name</label>
+        <input id="playerNameInput" class="manual-input" type="text" maxlength="14" placeholder="Nova" autocomplete="nickname" spellcheck="false" />
+      </div>
       <div class="manual-actions">
         <button id="manualEnterBtn" class="manual-enter">Enter the studio</button>
-        <span class="manual-note">The camera needs https or localhost</span>
+        <span id="manualNote" class="manual-note">The camera needs https or localhost</span>
       </div>
       <div class="manual-foot">
         <span>1–4 Instruments</span><span>M Mixer</span><span>Z Undo</span><span>Space Mute</span><span>Drag to draw without a camera</span>
@@ -1819,6 +1851,8 @@
       const manualOverlay = document.getElementById('manualOverlay');
       const manualEnterBtn = document.getElementById('manualEnterBtn');
       const manualBtn = document.getElementById('manualBtn');
+      const playerNameInput = document.getElementById('playerNameInput');
+      const manualNote = document.getElementById('manualNote');
       const twoHandBtn = document.getElementById('twoHandBtn');
       const lowPowerBtn = document.getElementById('lowPowerBtn');
       const perfReadout = document.getElementById('perfReadout');
@@ -2939,24 +2973,7 @@
         peer.on('connection', (conn) => {
           conn.on('open', () => {
             hostConnections.set(conn.peer, conn);
-            conn.send({
-              type: 'init_state',
-              senderId: localUser.id,
-              bpm: state.bpm,
-              tuning: state.tuning,
-              cycleStartMs: state.cycleStartMs,
-              hostTimeMs: Date.now(),
-              strokes: state.strokes.map((s) => ({
-                id: s.id,
-                ownerId: s.ownerId,
-                ownerName: s.ownerName,
-                instrument: s.instrument,
-                color: s.color,
-                points: s.points.map((p) => ({ x: p.x, y: p.y })),
-                createdAt: s.createdAt
-              })),
-              peers: Array.from(state.remoteCursors.values())
-            });
+            sendInitState(conn);
           });
 
           conn.on('data', (data) => handleIncomingMessage(data, conn));
@@ -3019,7 +3036,8 @@
 
           clientConnection.on('open', () => {
             clearTimeout(connectTimeout);
-            state.peerConnected = true;
+            // Connected to the host, but the host still has to let us in.
+            showToast('Waiting for the host to admit you...', 'info', 4200);
             updateRoomUI();
 
             const url = new URL(window.location.href);
@@ -3088,7 +3106,8 @@
             queueJoinRequest(sourceConn, msg);
             return;
           }
-          if (['cursor_move', 'stroke_start', 'stroke_point', 'stroke_end', 'undo_stroke', 'clear_canvas', 'restore_state', 'bpm_change', 'tuning_change'].includes(msg.type)) {
+          const admitted = state.remoteCursors.has(msg.senderId);
+          if (admitted && ['cursor_move', 'stroke_start', 'stroke_point', 'stroke_end', 'undo_stroke', 'clear_canvas', 'restore_state', 'bpm_change', 'tuning_change'].includes(msg.type)) {
             broadcastNet(msg, msg.senderId);
           }
         }
@@ -3235,6 +3254,9 @@
 
           case 'join_denied': {
             showToast('The host did not admit you.', 'error', 4000);
+            const url = new URL(window.location.href);
+            url.searchParams.delete('room');
+            window.history.replaceState({}, '', url.toString());
             cleanupPeer();
             break;
           }
@@ -3527,12 +3549,12 @@
             );
           };
 
-          // Flat ink line with a light halo, not a glossy neon tube.
-          ctx.shadowColor = s.color;
-          ctx.shadowBlur = 8 + s.flash * 10;
-          ctx.globalAlpha = 0.30;
+          // Flat ink line: a dark edge for contrast, then the colour.
+          ctx.shadowColor = 'rgba(8, 14, 10, 0.5)';
+          ctx.shadowBlur = 6;
+          ctx.globalAlpha = 0.55;
           ctx.strokeStyle = deepColor;
-          ctx.lineWidth = jellyWidth + 3;
+          ctx.lineWidth = jellyWidth + 2.5;
           buildPath(0, 1.5);
           ctx.stroke();
 
@@ -3825,10 +3847,36 @@
         manualOverlay.classList.remove('open');
       }
       manualBtn.addEventListener('click', openManual);
+
+      const NAME_KEY = 'airwave-name';
+      let pendingRoomCode = null;
+
+      function savePlayerName(raw) {
+        const name = String(raw || '').trim().slice(0, 14);
+        if (!name) return false;
+        localUser.name = name;
+        try { localStorage.setItem(NAME_KEY, name); } catch (_) {}
+        renderCollaboratorAvatars();
+        return true;
+      }
+
       manualEnterBtn.addEventListener('click', () => {
+        savePlayerName(playerNameInput.value);
+        if (window.airwaveFirebase && window.airwaveFirebase.log) {
+          window.airwaveFirebase.log('studio_enter', { name: localUser.name });
+        }
         closeManual();
         initAudioEngine();
         startCamera(true);
+        if (pendingRoomCode) {
+          const code = pendingRoomCode;
+          pendingRoomCode = null;
+          joinRoom(code, localUser.name);
+        }
+      });
+
+      playerNameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') manualEnterBtn.click();
       });
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeManual();
@@ -3865,6 +3913,8 @@
       });
 
       function emitTuningChange() {
+        // A hand change means the sound is no longer one of the presets.
+        if (moodSelect) moodSelect.value = '';
         updateTuningUI();
         broadcastNet({ type: 'tuning_change', tuning: state.tuning });
       }
@@ -4324,6 +4374,19 @@
       }
 
       /* --- Moods and timbre ---------------------------------- */
+      // Small hooks for the self test page and for the console.
+      window.airwaveTest = runSelfTests;
+      window.airwaveStats = () => ({
+        strokes: state.strokes.length,
+        pinching: state.isPinching,
+        bpm: state.bpm,
+        lowPower: state.lowPower,
+        twoHand: state.twoHandMode,
+        history: historyStack.length,
+        redo: redoStack.length,
+        saved: (() => { try { return !!localStorage.getItem(STORAGE_KEY); } catch (_) { return false; } })()
+      });
+
       function applyMood(key) {
         const mood = MOODS[key];
         if (!mood) return;
@@ -4388,6 +4451,19 @@
       const joinRequests = [];
       let currentJoin = null;
 
+      function sendInitState(conn) {
+        conn.send({
+          type: 'init_state',
+          senderId: localUser.id,
+          bpm: state.bpm,
+          tuning: state.tuning,
+          cycleStartMs: state.cycleStartMs,
+          hostTimeMs: Date.now(),
+          strokes: state.strokes.map(cloneStrokeForNet),
+          peers: Array.from(state.remoteCursors.values())
+        });
+      }
+
       function queueJoinRequest(conn, msg) {
         joinRequests.push({ conn, msg });
         showNextJoinRequest();
@@ -4409,6 +4485,7 @@
         try {
           if (allow) {
             conn.send({ type: 'join_ok' });
+            sendInitState(conn);
             state.remoteCursors.set(msg.senderId, {
               id: msg.senderId,
               name: msg.name,
@@ -4434,8 +4511,8 @@
         const check = (name, cond) => out.push({ name, pass: !!cond });
         const notes = getCurrentScaleNotes();
 
-        check('top of the band is the top note', mapYToNote(ROW_TOP).idx === 0);
-        check('bottom of the band is the last note', mapYToNote(ROW_BOTTOM).idx === notes.length - 1);
+        check('top of the band is the highest note', mapYToNote(ROW_TOP).idx === notes.length - 1);
+        check('bottom of the band is the lowest note', mapYToNote(ROW_BOTTOM).idx === 0);
         check('notes clamp above', mapYToNote(-5).idx === notes.length - 1);
         check('notes clamp below', mapYToNote(5).idx === 0);
 
@@ -4534,14 +4611,63 @@
       restoreOnBoot();
       requestAnimationFrame(renderLoop);
 
+      // The name is asked once, then kept on this device.
+      try {
+        const savedName = localStorage.getItem(NAME_KEY);
+        if (savedName) localUser.name = savedName;
+      } catch (_) {}
+      playerNameInput.value = localUser.name;
+      renderCollaboratorAvatars();
+
       const urlParams = new URLSearchParams(window.location.search);
       const roomParam = urlParams.get('room');
       if (roomParam && roomParam.trim().length >= 3) {
-        // An invite link goes straight to the room, not through the manual.
-        closeManual();
-        joinRoom(roomParam.trim(), localUser.name);
+        const code = roomParam.trim();
+        let hasName = false;
+        try { hasName = !!localStorage.getItem(NAME_KEY); } catch (_) {}
+        if (hasName) {
+          // A known player goes straight to the room.
+          closeManual();
+          joinRoom(code, localUser.name);
+        } else {
+          // A new player sets a name first, then joins.
+          pendingRoomCode = code;
+          manualNote.textContent = 'Set your name, then you join room ' + code + '.';
+        }
       }
     })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+    import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-analytics.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyACe42xxeQRo6ZiiiLAjYQBqwr6OJVDhjg",
+      authDomain: "airwave-82ee7.firebaseapp.com",
+      projectId: "airwave-82ee7",
+      storageBucket: "airwave-82ee7.firebasestorage.app",
+      messagingSenderId: "26626332275",
+      appId: "1:26626332275:web:236dd9facdf8e6d58b3c06",
+      measurementId: "G-7GN3R6DGRJ"
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      let analytics = null;
+      try { analytics = getAnalytics(app); } catch (_) {}
+      window.airwaveFirebase = {
+        app,
+        analytics,
+        log: (name, params) => {
+          try { if (analytics) logEvent(analytics, name, params || {}); } catch (_) {}
+        }
+      };
+      window.dispatchEvent(new Event('airwave-firebase-ready'));
+    } catch (err) {
+      // The studio still works without Firebase.
+      window.airwaveFirebase = { error: String((err && err.message) || err) };
+    }
   </script>
 </body>
 </html>
