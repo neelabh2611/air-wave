@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AirWave Collab — Multiplayer Jelly Air Sequencer</title>
   <meta name="description" content="Draw music in the air. AirWave Collab is a hand-tracked, multiplayer air sequencer that runs in your browser." />
   <meta name="theme-color" content="#06080f" />
@@ -16,7 +16,7 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <!-- MediaPipe Hands & PeerJS via CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.js" crossorigin="anonymous"></script>
@@ -24,22 +24,30 @@
 
   <style>
     :root {
-      --bg-deep: #06080f;
-      --glass-bg: rgba(9, 13, 24, 0.74);
-      --glass-bg-strong: rgba(10, 14, 26, 0.88);
-      --glass-border: rgba(255, 255, 255, 0.16);
-      --glass-highlight: rgba(255, 255, 255, 0.08);
-      --text-primary: #f5f7ff;
-      --text-secondary: #a9b6d6;
-      --text-muted: #7886a8;
-      --playhead-pink: #ff2e93;
+      --ink: #0A120D;
+      --ink-2: #0E1913;
+      --ink-3: #142219;
+      --paper: #EDE7D6;
+      --paper-dim: #B7B2A2;
+      --paper-faint: #85826F;
+      --line: rgba(237, 231, 214, 0.14);
+      --line-2: rgba(237, 231, 214, 0.26);
+      --rose: #E8A0AC;
+      --sage: #A8C39B;
+      --ochre: #DFC078;
+      --clay: #C98A6E;
+      --lilac: #ADA8D4;
 
-      --inst-cyan: #00f5ff;
-      --inst-lime: #a3ff12;
-      --inst-amber: #ffb000;
-      --inst-violet: #c06bff;
+      --inst-pad: var(--sage);
+      --inst-pluck: var(--ochre);
+      --inst-bass: var(--clay);
+      --inst-bell: var(--lilac);
 
-      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     * {
@@ -54,16 +62,14 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--bg-deep);
-      color: var(--text-primary);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: var(--sans);
       touch-action: none;
       -webkit-font-smoothing: antialiased;
     }
 
-    #webcamVideo {
-      display: none;
-    }
+    #webcamVideo { display: none; }
 
     #stageCanvas {
       position: fixed;
@@ -75,40 +81,48 @@
       z-index: 1;
     }
 
+    /* Paper grain over the whole page. Low opacity, no animation. */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      pointer-events: none;
+      opacity: 0.16;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    }
+
     .glass {
-      background: var(--glass-bg);
-      backdrop-filter: blur(22px) saturate(175%);
-      -webkit-backdrop-filter: blur(22px) saturate(175%);
-      border: 1px solid var(--glass-border);
-      box-shadow:
-        0 14px 40px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 var(--glass-highlight);
+      background: rgba(10, 18, 13, 0.86);
+      border: 1px solid var(--line);
+      box-shadow: none;
     }
 
     .svg-icon {
-      width: 15px;
-      height: 15px;
+      width: 13px;
+      height: 13px;
       flex-shrink: 0;
       stroke: currentColor;
       fill: none;
-      stroke-width: 2;
+      stroke-width: 1.5;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
 
     /* =========================================================
-       TOP 3-ZONE SPATIAL HUD
+       TOP BAR
        ========================================================= */
     .top-hud {
       position: fixed;
-      top: 14px;
-      left: 16px;
-      right: 16px;
+      top: 12px;
+      left: 14px;
+      right: 14px;
       z-index: 20;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       pointer-events: none;
     }
 
@@ -124,221 +138,216 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 6px 14px 6px 11px;
-      border-radius: 999px;
-      height: 38px;
+      padding: 0 12px;
+      height: 36px;
+      border-radius: 4px;
     }
 
     .brand-orb {
-      width: 10px;
-      height: 10px;
+      width: 7px;
+      height: 7px;
+      background: var(--rose);
+      box-shadow: none;
       border-radius: 50%;
-      background: linear-gradient(135deg, var(--inst-cyan), var(--playhead-pink));
-      box-shadow: 0 0 12px var(--inst-cyan);
-      animation: pulseOrb 2.4s ease-in-out infinite;
-    }
-
-    @keyframes pulseOrb {
-      0%, 100% { transform: scale(1); opacity: 0.9; }
-      50% { transform: scale(1.25); opacity: 1; }
     }
 
     .brand-title {
-      font-weight: 700;
-      font-size: 0.86rem;
-      letter-spacing: -0.02em;
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: 0.95rem;
+      letter-spacing: -0.01em;
+      font-variation-settings: 'opsz' 40;
     }
 
     .tracking-chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.69rem;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text-secondary);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      transition: all 0.2s ease;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--paper-faint);
+      border: 1px solid var(--line);
+      transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+      white-space: nowrap;
     }
 
     .tracking-chip.pinching {
-      background: rgba(163, 255, 18, 0.2);
-      border-color: rgba(163, 255, 18, 0.55);
-      color: #dcff9e;
+      color: var(--ink);
+      background: var(--rose);
+      border-color: var(--rose);
     }
 
     .tracking-chip.hand-ok {
-      background: rgba(0, 245, 255, 0.16);
-      border-color: rgba(0, 245, 255, 0.45);
-      color: #b8fbff;
+      color: var(--sage);
+      border-color: rgba(168, 195, 155, 0.45);
     }
 
     .room-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 6px 4px 12px;
-      border-radius: 999px;
-      height: 38px;
+      gap: 4px;
+      padding: 4px 5px 4px 11px;
+      border-radius: 4px;
+      height: 36px;
     }
 
     .room-badge {
       display: flex;
       align-items: center;
       gap: 7px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--text-primary);
-      padding-right: 2px;
+      font-family: var(--mono);
+      font-size: 0.63rem;
+      letter-spacing: 0.12em;
+      color: var(--paper-dim);
+      padding-right: 4px;
     }
 
     .status-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
-      background: #64748b;
+      background: var(--paper-faint);
     }
-    .status-dot.host { background: var(--inst-lime); box-shadow: 0 0 8px var(--inst-lime); }
-    .status-dot.peer { background: var(--inst-cyan); box-shadow: 0 0 8px var(--inst-cyan); }
-    .status-dot.connecting { background: var(--inst-amber); animation: pulseOrb 1s infinite; }
+    .status-dot.host { background: var(--sage); }
+    .status-dot.peer { background: var(--rose); }
+    .status-dot.connecting { background: var(--ochre); }
 
     .collab-avatars {
       display: flex;
       align-items: center;
-      padding: 4px 11px;
-      border-radius: 999px;
-      gap: 7px;
-      height: 38px;
+      padding: 0 10px;
+      border-radius: 4px;
+      gap: 8px;
+      height: 36px;
     }
 
-    .avatar-stack {
-      display: flex;
-      align-items: center;
-    }
+    .avatar-stack { display: flex; align-items: center; }
 
     .avatar-chip {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
       display: grid;
       place-items: center;
-      font-size: 0.65rem;
-      font-weight: 700;
-      color: #06080f;
-      border: 2px solid #0b1020;
-      margin-left: -6px;
+      font-family: var(--mono);
+      font-size: 0.55rem;
+      color: var(--ink);
+      border: 0;
+      margin-left: -4px;
     }
     .avatar-chip:first-child { margin-left: 0; }
 
     .collab-count {
-      font-size: 0.74rem;
-      color: var(--text-secondary);
-      font-weight: 600;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--paper-faint);
     }
 
+    /* =========================================================
+       BUTTONS
+       ========================================================= */
     .btn {
       appearance: none;
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      background: rgba(255, 255, 255, 0.07);
-      color: var(--text-primary);
-      font-family: inherit;
-      font-size: 0.77rem;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 999px;
+      border: 1px solid var(--line-2);
+      background: transparent;
+      color: var(--paper);
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0 11px;
+      border-radius: 3px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.18s var(--ease-spring);
+      transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
       white-space: nowrap;
-      height: 30px;
+      height: 28px;
     }
 
-    .btn-hud {
-      height: 38px;
-      padding: 0 13px;
-    }
+    .btn-hud { height: 36px; }
 
     .btn:hover {
-      background: rgba(255, 255, 255, 0.15);
-      border-color: rgba(255, 255, 255, 0.28);
-      transform: translateY(-1px);
+      background: rgba(237, 231, 214, 0.09);
+      border-color: var(--paper-dim);
     }
 
-    .btn:active { transform: translateY(0) scale(0.98); }
+    .btn:active { transform: translateY(1px); }
 
     .btn.primary {
-      background: linear-gradient(135deg, rgba(0, 245, 255, 0.24), rgba(192, 107, 255, 0.24));
-      border-color: rgba(0, 245, 255, 0.45);
+      background: var(--paper);
+      border-color: var(--paper);
+      color: var(--ink);
     }
     .btn.primary:hover {
-      background: linear-gradient(135deg, rgba(0, 245, 255, 0.36), rgba(192, 107, 255, 0.36));
+      background: #fff;
+      border-color: #fff;
     }
 
     .btn.active-cam {
-      background: rgba(163, 255, 18, 0.2);
-      border-color: rgba(163, 255, 18, 0.55);
-      color: #e4ffb8;
-      box-shadow: 0 0 16px rgba(163, 255, 18, 0.2);
+      border-color: var(--sage);
+      color: var(--sage);
     }
 
     .btn.active-mouse {
-      background: rgba(0, 245, 255, 0.18);
-      border-color: rgba(0, 245, 255, 0.5);
-      color: #c2fcff;
+      border-color: var(--paper);
+      color: var(--paper);
     }
 
     .btn.active-mixer {
-      background: rgba(192, 107, 255, 0.26);
-      border-color: rgba(192, 107, 255, 0.65);
-      color: #f0d7ff;
-      box-shadow: 0 0 18px rgba(192, 107, 255, 0.28);
+      background: var(--paper);
+      border-color: var(--paper);
+      color: var(--ink);
     }
 
     .btn.danger:hover {
-      background: rgba(255, 59, 92, 0.24);
-      border-color: rgba(255, 59, 92, 0.55);
-      color: #ffb8c6;
+      border-color: var(--rose);
+      color: var(--rose);
     }
 
     .btn.muted {
-      background: rgba(255, 59, 92, 0.2);
-      border-color: rgba(255, 59, 92, 0.5);
-      color: #ffa6b7;
+      border-color: var(--rose);
+      color: var(--rose);
+    }
+
+    .btn-xs {
+      padding: 0 9px;
+      height: 24px;
+      font-size: 0.56rem;
     }
 
     .spectrum-bars {
       display: inline-flex;
       align-items: flex-end;
       gap: 2px;
-      height: 13px;
-      width: 18px;
+      height: 11px;
+      width: 16px;
     }
     .spec-bar {
       flex: 1;
-      height: 3px;
-      border-radius: 2px;
-      background: var(--inst-cyan);
+      height: 2px;
+      border-radius: 0;
+      background: currentColor;
       transition: height 0.06s linear;
-    }
-    .btn.muted .spec-bar {
-      background: #ff5c7a;
-      height: 2px !important;
     }
 
     /* =========================================================
-       BOTTOM CONTROL ISLAND
+       BOTTOM DOCK
        ========================================================= */
     .bottom-dock-wrap {
       position: fixed;
-      bottom: 16px;
-      left: 16px;
-      right: 16px;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
       z-index: 25;
       display: flex;
       justify-content: center;
@@ -351,164 +360,173 @@
       align-items: center;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 8px;
-      padding: 8px 12px;
-      border-radius: 20px;
+      gap: 6px;
+      padding: 7px 9px;
+      border-radius: 5px;
       max-width: 100%;
     }
 
     .dock-cluster {
       display: flex;
       align-items: center;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 4px;
-      border-radius: 999px;
+      gap: 2px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      border-radius: 0;
     }
 
     .dock-divider {
       width: 1px;
-      height: 22px;
-      background: rgba(255, 255, 255, 0.13);
-      margin: 0 2px;
+      height: 20px;
+      background: var(--line);
+      margin: 0 4px;
     }
 
     .inst-pill {
       appearance: none;
       border: 1px solid transparent;
       background: transparent;
-      color: var(--text-secondary);
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-family: inherit;
-      font-size: 0.74rem;
-      font-weight: 600;
+      color: var(--paper-faint);
+      padding: 0 9px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.18s var(--ease-spring);
+      transition: color 0.16s var(--ease), border-color 0.16s var(--ease);
       height: 28px;
     }
 
-    .inst-pill:hover {
-      color: var(--text-primary);
-      background: rgba(255, 255, 255, 0.07);
-    }
+    .inst-pill:hover { color: var(--paper); background: rgba(237, 231, 214, 0.06); }
 
     .inst-dot {
-      width: 8px;
-      height: 8px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
-      transition: transform 0.18s var(--ease-spring);
+      background: currentColor;
+      transition: transform 0.16s var(--ease);
     }
 
-    .inst-pill[data-inst="pad"] .inst-dot { background: var(--inst-cyan); box-shadow: 0 0 8px var(--inst-cyan); }
-    .inst-pill[data-inst="pluck"] .inst-dot { background: var(--inst-lime); box-shadow: 0 0 8px var(--inst-lime); }
-    .inst-pill[data-inst="bass"] .inst-dot { background: var(--inst-amber); box-shadow: 0 0 8px var(--inst-amber); }
-    .inst-pill[data-inst="bell"] .inst-dot { background: var(--inst-violet); box-shadow: 0 0 8px var(--inst-violet); }
+    .inst-pill[data-inst="pad"] .inst-dot { background: var(--inst-pad); }
+    .inst-pill[data-inst="pluck"] .inst-dot { background: var(--inst-pluck); }
+    .inst-pill[data-inst="bass"] .inst-dot { background: var(--inst-bass); }
+    .inst-pill[data-inst="bell"] .inst-dot { background: var(--inst-bell); }
 
     .inst-pill.selected {
-      color: var(--text-primary);
-      background: rgba(255, 255, 255, 0.13);
+      color: var(--paper);
+      border-color: var(--line-2);
+      background: rgba(237, 231, 214, 0.05);
     }
-    .inst-pill.selected .inst-dot { transform: scale(1.2); }
-    .inst-pill[data-inst="pad"].selected { border-color: rgba(0, 245, 255, 0.65); box-shadow: 0 0 14px rgba(0, 245, 255, 0.25); }
-    .inst-pill[data-inst="pluck"].selected { border-color: rgba(163, 255, 18, 0.65); box-shadow: 0 0 14px rgba(163, 255, 18, 0.25); }
-    .inst-pill[data-inst="bass"].selected { border-color: rgba(255, 176, 0, 0.65); box-shadow: 0 0 14px rgba(255, 176, 0, 0.25); }
-    .inst-pill[data-inst="bell"].selected { border-color: rgba(192, 107, 255, 0.65); box-shadow: 0 0 14px rgba(192, 107, 255, 0.25); }
+    .inst-pill.selected .inst-dot { transform: scale(1.35); }
 
     .kbd-tag {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.62rem;
-      color: var(--text-muted);
-      background: rgba(255, 255, 255, 0.06);
-      padding: 1px 4px;
-      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 0.52rem;
+      color: var(--paper-faint);
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      padding: 0 3px;
+      line-height: 13px;
     }
 
     .bpm-control {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 0 11px;
-      height: 36px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      gap: 9px;
+      padding: 0 10px;
+      height: 30px;
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      margin: 0 2px;
     }
 
     .bpm-label {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.74rem;
-      color: var(--text-secondary);
-      min-width: 58px;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      color: var(--paper-faint);
+      min-width: 54px;
+      text-transform: uppercase;
     }
-    .bpm-label strong { color: var(--text-primary); }
+    .bpm-label strong {
+      color: var(--paper);
+      font-size: 0.72rem;
+      letter-spacing: 0;
+    }
 
+    /* =========================================================
+       RANGE INPUTS: a thin rule and a square handle
+       ========================================================= */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
-      width: 86px;
-      height: 4px;
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 999px;
+      width: 84px;
+      height: 14px;
+      background: transparent;
       outline: none;
       cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 1px;
+      background: var(--line-2);
     }
 
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: var(--playhead-pink);
-      box-shadow: 0 0 10px var(--playhead-pink);
-      cursor: pointer;
-      border: 2px solid #fff;
-      transition: transform 0.12s ease;
+      width: 9px;
+      height: 9px;
+      margin-top: -4px;
+      border-radius: 1px;
+      background: var(--paper);
+      border: 0;
+      box-shadow: none;
+      transition: background 0.12s var(--ease);
     }
+    input[type="range"]:hover::-webkit-slider-thumb { background: var(--rose); }
 
-    input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.15);
+    input[type="range"]::-moz-range-track {
+      height: 1px;
+      background: var(--line-2);
     }
-
     input[type="range"]::-moz-range-thumb {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: var(--playhead-pink);
-      box-shadow: 0 0 10px var(--playhead-pink);
-      cursor: pointer;
-      border: 2px solid #fff;
+      width: 9px;
+      height: 9px;
+      border-radius: 1px;
+      background: var(--paper);
+      border: 0;
     }
 
     /* =========================================================
-       STUDIO MIXER & TUNING DRAWER
+       MIXER DRAWER
        ========================================================= */
     .mixer-drawer {
       position: fixed;
-      bottom: 82px;
+      bottom: 78px;
       left: 50%;
-      transform: translateX(-50%) translateY(18px) scale(0.98);
-      width: min(790px, calc(100vw - 28px));
-      max-height: calc(100vh - 166px);
+      transform: translateX(-50%) translateY(10px);
+      width: min(760px, calc(100vw - 28px));
+      max-height: calc(100vh - 160px);
       overflow-y: auto;
       z-index: 30;
-      border-radius: 22px;
-      padding: 18px 20px;
-      background: var(--glass-bg-strong);
+      border-radius: 5px;
+      padding: 16px 18px;
+      background: var(--ink-2);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.24s ease, transform 0.28s var(--ease-spring);
+      transition: opacity 0.2s var(--ease), transform 0.24s var(--ease);
     }
 
     .mixer-drawer.open {
       opacity: 1;
       pointer-events: auto;
-      transform: translateX(-50%) translateY(0) scale(1);
+      transform: translateX(-50%) translateY(0);
     }
 
     .mixer-header {
@@ -517,7 +535,7 @@
       justify-content: space-between;
       margin-bottom: 14px;
       padding-bottom: 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 1px solid var(--line);
       gap: 10px;
       flex-wrap: wrap;
     }
@@ -530,8 +548,9 @@
     }
 
     .mixer-title {
-      font-size: 0.92rem;
-      font-weight: 700;
+      font-family: var(--serif);
+      font-size: 1.02rem;
+      font-weight: 600;
       letter-spacing: -0.01em;
       display: inline-flex;
       align-items: center;
@@ -539,59 +558,58 @@
     }
 
     .mixer-key-pill {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.71rem;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(0, 245, 255, 0.14);
-      border: 1px solid rgba(0, 245, 255, 0.35);
-      color: #b0fbff;
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 3px;
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--paper-dim);
     }
 
     .mixer-header-actions {
       display: flex;
       align-items: center;
-      gap: 7px;
-    }
-
-    .btn-xs {
-      padding: 4px 10px;
-      font-size: 0.72rem;
-      height: 26px;
+      gap: 6px;
     }
 
     .mixer-grid {
       display: grid;
-      grid-template-columns: 1.08fr 1.42fr 1fr;
-      gap: 12px;
+      grid-template-columns: 1.05fr 1.4fr 1fr;
+      gap: 14px;
     }
 
     .mixer-section {
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 16px;
-      padding: 13px 14px;
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 12px 13px;
       display: flex;
       flex-direction: column;
       gap: 11px;
     }
 
     .section-heading {
-      font-size: 0.68rem;
-      font-weight: 700;
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      font-weight: 400;
       text-transform: uppercase;
-      letter-spacing: 0.09em;
-      color: var(--text-muted);
+      letter-spacing: 0.14em;
+      color: var(--paper);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line);
     }
 
     .section-tag {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.64rem;
-      color: var(--inst-cyan);
-      opacity: 0.85;
+      font-family: var(--mono);
+      font-size: 0.52rem;
+      letter-spacing: 0.1em;
+      color: var(--paper-faint);
     }
 
     .tune-row {
@@ -604,73 +622,71 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.74rem;
-      color: var(--text-secondary);
+      font-size: 0.72rem;
+      color: var(--paper-dim);
     }
 
     .tune-val {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.72rem;
-      color: var(--text-primary);
-      font-weight: 600;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      color: var(--paper);
     }
 
     .select-input {
       width: 100%;
-      background: rgba(7, 10, 19, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 10px;
-      padding: 7px 10px;
-      color: var(--text-primary);
-      font-family: inherit;
-      font-size: 0.77rem;
-      font-weight: 500;
+      background: var(--ink);
+      border: 1px solid var(--line-2);
+      border-radius: 3px;
+      padding: 7px 9px;
+      color: var(--paper);
+      font-family: var(--sans);
+      font-size: 0.75rem;
       outline: none;
       cursor: pointer;
     }
-    .select-input:focus { border-color: var(--inst-cyan); }
+    .select-input:focus { border-color: var(--paper); }
 
     .mixer-slider { width: 100% !important; }
 
     .ref-toggle-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       margin-top: 2px;
     }
 
     .chip-btn {
       flex: 1;
       appearance: none;
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-secondary);
-      border-radius: 8px;
-      padding: 5px 8px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.7rem;
-      font-weight: 600;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--paper-faint);
+      border-radius: 3px;
+      padding: 5px 6px;
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.06em;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: all 0.14s var(--ease);
     }
     .chip-btn.active {
-      background: rgba(0, 245, 255, 0.18);
-      border-color: rgba(0, 245, 255, 0.55);
-      color: #d6feff;
+      border-color: var(--paper);
+      color: var(--paper);
+      background: rgba(237, 231, 214, 0.07);
     }
 
     .channels-wrap {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      gap: 6px;
       height: 100%;
     }
 
     .channel-strip {
-      background: rgba(0, 0, 0, 0.28);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      padding: 9px 6px;
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 8px 5px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -679,22 +695,25 @@
     }
 
     .ch-name {
-      font-size: 0.71rem;
-      font-weight: 700;
+      font-size: 0.62rem;
+      font-family: var(--mono);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--paper-dim);
       display: flex;
       align-items: center;
       gap: 5px;
     }
 
     .ch-dot {
-      width: 7px;
-      height: 7px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
     }
 
     .ch-fader-box {
-      height: 98px;
-      width: 32px;
+      height: 96px;
+      width: 30px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -703,10 +722,10 @@
 
     .ch-fader-rail {
       position: absolute;
-      width: 6px;
+      width: 1px;
       height: 84px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
+      border-radius: 0;
+      background: var(--line-2);
       overflow: hidden;
       pointer-events: none;
     }
@@ -717,13 +736,12 @@
       left: 0;
       right: 0;
       height: 71%;
-      border-radius: 999px;
-      opacity: 0.85;
+      opacity: 0.9;
       transition: height 0.04s linear;
     }
 
     input[type="range"].vertical-fader {
-      width: 86px;
+      width: 84px;
       background: transparent;
       transform: rotate(-90deg);
       transform-origin: center;
@@ -732,93 +750,92 @@
     }
 
     input[type="range"].vertical-fader::-webkit-slider-thumb {
-      width: 15px;
-      height: 11px;
-      border-radius: 4px;
-      background: #f5f7ff;
-      border: 1px solid rgba(0, 0, 0, 0.5);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      width: 11px;
+      height: 7px;
+      border-radius: 0;
+      background: var(--paper);
+      border: 0;
+      box-shadow: none;
     }
 
     input[type="range"].vertical-fader::-moz-range-thumb {
-      width: 15px;
-      height: 11px;
-      border-radius: 4px;
-      background: #f5f7ff;
-      border: 1px solid rgba(0, 0, 0, 0.5);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-    }
-
-    input[type="range"].vertical-fader::-moz-range-track {
-      background: transparent;
+      width: 11px;
+      height: 7px;
+      border-radius: 0;
+      background: var(--paper);
+      border: 0;
     }
 
     .ch-db {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.66rem;
-      color: var(--text-secondary);
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      color: var(--paper-faint);
     }
 
     .ch-btns {
       display: flex;
-      gap: 4px;
+      gap: 3px;
       width: 100%;
       justify-content: center;
     }
 
     .ms-btn {
-      width: 24px;
-      height: 22px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-secondary);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.67rem;
-      font-weight: 700;
+      width: 23px;
+      height: 20px;
+      border-radius: 2px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--paper-faint);
+      font-family: var(--mono);
+      font-size: 0.58rem;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: all 0.14s var(--ease);
     }
     .ms-btn.mute-on {
-      background: rgba(255, 59, 92, 0.34);
-      border-color: #ff3b5c;
-      color: #ffd6de;
-      box-shadow: 0 0 10px rgba(255, 59, 92, 0.35);
+      background: var(--rose);
+      border-color: var(--rose);
+      color: var(--ink);
     }
     .ms-btn.solo-on {
-      background: rgba(255, 176, 0, 0.32);
-      border-color: #ffb000;
-      color: #ffebbe;
-      box-shadow: 0 0 10px rgba(255, 176, 0, 0.35);
+      background: var(--ochre);
+      border-color: var(--ochre);
+      color: var(--ink);
     }
 
+    /* =========================================================
+       HINT, MODAL, TOASTS
+       ========================================================= */
     .hint-banner {
       position: fixed;
-      top: 66px;
+      bottom: 84px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 15;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      color: var(--text-primary);
+      padding: 5px 12px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--paper-dim);
       pointer-events: none;
       display: flex;
       align-items: center;
       gap: 8px;
-      transition: opacity 0.45s ease, transform 0.45s ease;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+      transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
     }
     .hint-banner.hidden {
       opacity: 0;
-      transform: translateX(-50%) translateY(-6px);
+      transform: translateX(-50%) translateY(4px);
     }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 50;
-      background: rgba(4, 6, 12, 0.72);
-      backdrop-filter: blur(10px);
+      background: rgba(6, 10, 8, 0.8);
       display: none;
       place-items: center;
       padding: 20px;
@@ -827,104 +844,447 @@
 
     .modal-card {
       width: 100%;
-      max-width: 390px;
-      border-radius: 22px;
-      padding: 24px;
+      max-width: 380px;
+      border-radius: 4px;
+      padding: 22px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 15px;
+      background: var(--ink-2);
     }
 
-    .modal-title { font-size: 1.08rem; font-weight: 700; }
-    .modal-desc { font-size: 0.83rem; color: var(--text-secondary); line-height: 1.45; }
+    .modal-title {
+      font-family: var(--serif);
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .modal-desc {
+      font-size: 0.78rem;
+      color: var(--paper-dim);
+      line-height: 1.5;
+    }
 
-    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
     .field-group label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--text-secondary);
+      font-family: var(--mono);
+      font-size: 0.56rem;
+      letter-spacing: 0.12em;
+      color: var(--paper-faint);
       text-transform: uppercase;
-      letter-spacing: 0.06em;
     }
 
     .text-input {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 12px;
-      padding: 10px 14px;
-      color: var(--text-primary);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.95rem;
+      background: var(--ink);
+      border: 1px solid var(--line-2);
+      border-radius: 3px;
+      padding: 10px 12px;
+      color: var(--paper);
+      font-family: var(--mono);
+      font-size: 0.9rem;
       outline: none;
       transition: border-color 0.2s;
     }
-    .text-input:focus { border-color: var(--inst-cyan); }
+    .text-input:focus { border-color: var(--paper); }
 
     .modal-actions {
       display: flex;
       justify-content: flex-end;
-      gap: 10px;
-      margin-top: 4px;
+      gap: 8px;
+      margin-top: 2px;
     }
 
     .toast-stack {
       position: fixed;
-      top: 66px;
-      right: 16px;
+      bottom: 84px;
+      right: 14px;
       z-index: 60;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       pointer-events: none;
-      max-width: 320px;
+      max-width: 300px;
     }
 
     .toast {
-      padding: 9px 14px;
-      border-radius: 14px;
-      font-size: 0.78rem;
-      font-weight: 500;
+      padding: 8px 12px;
+      border-radius: 3px;
+      font-size: 0.72rem;
+      font-weight: 400;
       display: flex;
       align-items: center;
-      gap: 9px;
-      animation: toastIn 0.25s var(--ease-spring) forwards;
+      gap: 8px;
+      background: var(--ink-2);
+      border-left: 2px solid var(--line-2);
+      animation: toastIn 0.2s var(--ease) forwards;
     }
 
-    .toast-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .toast.info .toast-dot { background: var(--inst-cyan); box-shadow: 0 0 8px var(--inst-cyan); }
-    .toast.success .toast-dot { background: var(--inst-lime); box-shadow: 0 0 8px var(--inst-lime); }
-    .toast.warn .toast-dot { background: var(--inst-amber); box-shadow: 0 0 8px var(--inst-amber); }
-    .toast.error .toast-dot { background: #ff3b5c; box-shadow: 0 0 8px #ff3b5c; }
+    .toast-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+    .toast.info .toast-dot { background: var(--paper-dim); }
+    .toast.success .toast-dot { background: var(--sage); }
+    .toast.warn .toast-dot { background: var(--ochre); }
+    .toast.error .toast-dot { background: var(--rose); }
+    .toast.info { border-left-color: var(--paper-dim); }
+    .toast.success { border-left-color: var(--sage); }
+    .toast.warn { border-left-color: var(--ochre); }
+    .toast.error { border-left-color: var(--rose); }
 
     @keyframes toastIn {
-      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    @media (max-width: 860px) {
-      .top-hud {
-        flex-direction: column;
-        align-items: stretch;
-        top: 10px;
-        left: 10px;
-        right: 10px;
-      }
-      .hud-zone { justify-content: space-between; }
+    /* =========================================================
+       LANDING MANUAL: cream paper, green ink, big serif
+       ========================================================= */
+    .manual {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      background:
+        radial-gradient(110% 82% at 84% 4%, rgba(70, 108, 70, 0.78) 0%, rgba(70, 108, 70, 0) 58%),
+        radial-gradient(85% 72% at 6% 98%, rgba(206, 176, 112, 0.55) 0%, rgba(206, 176, 112, 0) 62%),
+        #EFE9DA;
+      color: #16281C;
+      overflow-y: auto;
+    }
+    .manual.open { display: block; }
+
+    .manual::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    }
+
+    .manual-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      min-height: 100%;
+      margin: 0 auto;
+      padding: clamp(20px, 4vw, 54px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(14px, 2.4vw, 30px);
+    }
+
+    /* Dot field behind the title: print halftone, drawn by CSS, no image. */
+    .manual-field {
+      position: absolute;
+      top: 8%;
+      right: 3%;
+      width: 44%;
+      height: 54%;
+      background-image: radial-gradient(rgba(34, 62, 42, 0.65) 1px, transparent 1.2px);
+      background-size: 7px 7px;
+      -webkit-mask-image: radial-gradient(closest-side, #000 26%, transparent 76%);
+      mask-image: radial-gradient(closest-side, #000 26%, transparent 76%);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .manual-rule {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(22, 40, 28, 0.62);
+      border-top: 1px solid rgba(22, 40, 28, 0.28);
+      padding-top: 8px;
+    }
+
+    .manual-title {
+      font-family: var(--serif);
+      font-weight: 300;
+      font-size: clamp(4.8rem, 18.5vw, 16.5rem);
+      line-height: 0.82;
+      letter-spacing: -0.055em;
+      font-variation-settings: 'opsz' 144;
+      margin: 0;
+      color: #16281C;
+    }
+    .manual-title em {
+      font-style: italic;
+      font-weight: 300;
+      color: #3E6040;
+    }
+
+    .manual-lede {
+      max-width: 34ch;
+      font-size: clamp(0.95rem, 1.4vw, 1.12rem);
+      line-height: 1.45;
+      color: #24402C;
+    }
+
+    .manual-body {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(16px, 2.4vw, 34px);
+      border-top: 1px solid rgba(22, 40, 28, 0.28);
+      padding-top: 16px;
+    }
+
+    .manual-step { display: flex; flex-direction: column; gap: 7px; }
+    .manual-step-num {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.18em;
+      color: #3E6040;
+    }
+    .manual-step h3 {
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .manual-step p {
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: #2C4633;
+    }
+
+    .manual-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 10px;
+    }
+
+    .manual-enter {
+      appearance: none;
+      border: 1px solid #16281C;
+      background: #16281C;
+      color: #EFE9DA;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 14px 26px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background 0.18s var(--ease), color 0.18s var(--ease);
+    }
+    .manual-enter:hover { background: #3E6040; border-color: #3E6040; }
+
+    .manual-note {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(22, 40, 28, 0.6);
+    }
+
+    .manual-foot {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 18px;
+      border-top: 1px solid rgba(22, 40, 28, 0.28);
+      padding-top: 10px;
+      font-family: var(--mono);
+      font-size: 0.56rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(22, 40, 28, 0.6);
+    }
+
+    /* Registration marks, print style. */
+    .manual-marks {
+      position: absolute;
+      inset: 14px;
+      pointer-events: none;
+      border: 0;
+    }
+    .manual-marks span {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+    }
+    .manual-marks span::before,
+    .manual-marks span::after {
+      content: '';
+      position: absolute;
+      background: rgba(22, 40, 28, 0.5);
+    }
+    .manual-marks span::before { left: 5px; top: 0; width: 1px; height: 12px; }
+    .manual-marks span::after { top: 5px; left: 0; height: 1px; width: 12px; }
+    .manual-marks span:nth-child(1) { top: 0; left: 0; }
+    .manual-marks span:nth-child(2) { top: 0; right: 0; }
+    .manual-marks span:nth-child(3) { bottom: 0; left: 0; }
+    .manual-marks span:nth-child(4) { bottom: 0; right: 0; }
+
+    /* =========================================================
+       CLEAR MENU, TONE, READOUT
+       ========================================================= */
+    .clear-menu {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      right: 0;
+      background: var(--ink-2);
+      border: 1px solid var(--line-2);
+      border-radius: 3px;
+      padding: 3px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 138px;
+      z-index: 45;
+    }
+    .clear-menu.open { display: flex; }
+
+    .clear-opt {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--paper);
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-align: left;
+      padding: 7px 9px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .clear-opt:hover { background: rgba(237, 231, 214, 0.1); }
+
+    .btn.dim { opacity: 0.38; }
+
+    .perf-readout {
+      font-family: var(--mono);
+      font-size: 0.55rem;
+      letter-spacing: 0.08em;
+      color: var(--paper-faint);
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      padding: 3px 6px;
+      white-space: nowrap;
+    }
+
+    .ch-tone {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .ch-tone span {
+      font-family: var(--mono);
+      font-size: 0.46rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--paper-faint);
+    }
+    .ch-tone-slider { width: 100% !important; height: 10px; }
+    .ch-tone-slider::-webkit-slider-thumb { width: 7px; height: 7px; margin-top: -3px; }
+
+    .dock-cluster:last-of-type { position: relative; }
+
+    /* =========================================================
+       RESPONSIVE
+       ========================================================= */
+    @media (max-width: 900px) {
+      #collabPanel { display: none; }
       .dock-divider, .kbd-tag { display: none; }
-      .bottom-dock {
-        padding: 8px 10px;
-        gap: 6px;
-        border-radius: 18px;
-      }
+      .bottom-dock { padding: 6px 8px; gap: 4px; border-radius: 4px; }
       .inst-pill span.inst-name { display: none; }
-      .inst-pill { padding: 6px 10px; }
-      .hint-banner { display: none; }
+      .inst-pill.selected span.inst-name { display: inline; }
+      .inst-pill { padding: 0 7px; }
       .mixer-grid { grid-template-columns: 1fr; }
-      .mixer-drawer { bottom: 118px; }
+      .mixer-drawer { bottom: 108px; }
+      .manual-body { grid-template-columns: 1fr; gap: 16px; }
+      .manual { -webkit-overflow-scrolling: touch; }
+    }
+
+    @media (max-width: 640px) {
+      .top-hud {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        gap: 5px;
+      }
+      .hud-zone { gap: 5px; justify-content: flex-start; }
+      .top-hud > .hud-zone:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+      .top-hud > .hud-zone:nth-child(3) { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+      .brand-title { font-size: 0.88rem; }
+      .tracking-chip { font-size: 0.54rem; letter-spacing: 0.08em; }
+      .hint-banner { display: none; }
+      /* Icon-only dock buttons keep the bar two rows tall, clear of the last note row. */
+      .bottom-dock .btn > span:not(#cameraBtnText) { display: none; }
+      .bottom-dock .btn { padding: 0 9px; }
+      .bottom-dock .bpm-control input { display: none; }
+      .bottom-dock .bpm-control { border: 0; padding: 0 4px; margin: 0; }
+      .bottom-dock .bpm-label { min-width: 0; }
+      .manual-title { font-size: clamp(3.4rem, 21vw, 6rem); }
+      .manual-inner { padding: 18px 16px 24px; }
+    }
+
+    @media (max-height: 720px) {
+      .bottom-dock { padding: 5px 7px; gap: 3px; }
+      .bottom-dock .btn, .inst-pill { height: 25px; }
+      .bpm-control { height: 25px; }
+      .top-hud { top: 7px; }
+      .tone-row { gap: 4px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .toast { animation: none; }
+      * { scroll-behavior: auto; }
     }
   </style>
 </head>
 <body>
+
+  <!-- Landing manual -->
+  <div id="manualOverlay" class="manual open" role="dialog" aria-modal="true" aria-label="How AirWave works">
+    <div class="manual-inner">
+      <div class="manual-marks"><span></span><span></span><span></span><span></span></div>
+      <div class="manual-field"></div>
+      <div class="manual-rule">
+        <span>AirWave Collab</span>
+        <span>Hand-tracked air sequencer</span>
+        <span>01 / Studio</span>
+      </div>
+      <h1 class="manual-title">Air<em>Wave</em></h1>
+      <p class="manual-lede">Draw music in the air. Pinch thumb and index together, then move your hand to paint a line. The playhead plays every line it crosses.</p>
+      <div class="manual-body">
+        <div class="manual-step">
+          <span class="manual-step-num">01 — Draw</span>
+          <h3>Pinch</h3>
+          <p>Hold thumb and index together to draw. Open the fingers to end the line. No camera? Drag with the mouse or a finger.</p>
+        </div>
+        <div class="manual-step">
+          <span class="manual-step-num">02 — Play</span>
+          <h3>Let it sound</h3>
+          <p>Each line keeps the instrument you chose. When the rose playhead crosses a line, it plays a note from the scale.</p>
+        </div>
+        <div class="manual-step">
+          <span class="manual-step-num">03 — Together</span>
+          <h3>Invite</h3>
+          <p>Create a room and share the code. Friends draw in the same space, in real time.</p>
+        </div>
+      </div>
+      <div class="manual-actions">
+        <button id="manualEnterBtn" class="manual-enter">Enter the studio</button>
+        <span class="manual-note">The camera needs https or localhost</span>
+      </div>
+      <div class="manual-foot">
+        <span>1–4 Instruments</span><span>M Mixer</span><span>Z Undo</span><span>Space Mute</span><span>Drag to draw without a camera</span>
+      </div>
+    </div>
+  </div>
 
   <video id="webcamVideo" playsinline muted autoplay></video>
   <canvas id="stageCanvas"></canvas>
@@ -937,6 +1297,9 @@
         <span class="brand-title">AirWave Collab</span>
         <span id="trackingChip" class="tracking-chip">Mouse / Touch</span>
       </div>
+      <button id="manualBtn" class="btn btn-hud glass" title="How it works" aria-label="Open the manual">?</button>
+      <button id="twoHandBtn" class="btn btn-hud glass" title="Two hands: the second hand sets the filter" aria-pressed="false">2H</button>
+      <span id="perfReadout" class="perf-readout" style="display:none;"></span>
     </div>
 
     <div class="hud-zone">
@@ -994,6 +1357,7 @@
         <span id="activeTuningBadge" class="mixer-key-pill">C Maj Pentatonic · A=440Hz</span>
       </div>
       <div class="mixer-header-actions">
+        <button id="shareScoreBtn" class="btn btn-xs" title="Copy a link with this drawing">Score link</button>
         <button id="resetMixerBtn" class="btn btn-xs" title="Reset mixer & tuning to defaults">Reset</button>
         <button id="closeMixerBtn" class="btn btn-xs" title="Close mixer (M)">Done</button>
       </div>
@@ -1004,6 +1368,19 @@
         <div class="section-heading">
           <span>Harmonic Tuning</span>
           <span class="section-tag">SYNCED</span>
+        </div>
+
+        <div class="tune-row">
+          <div class="tune-row-top">
+            <label for="moodSelect">Mood</label>
+          </div>
+          <select id="moodSelect" class="select-input">
+            <option value="">Custom</option>
+            <option value="bloom">Bloom · warm pentatonic</option>
+            <option value="drift">Drift · lydian haze</option>
+            <option value="ritual">Ritual · dorian pulse</option>
+            <option value="glass">Glass · minor sparkle</option>
+          </select>
         </div>
 
         <div class="tune-row">
@@ -1054,6 +1431,10 @@
               <input class="vertical-fader ch-vol" data-inst="pad" type="range" min="0" max="120" value="85" />
             </div>
             <div class="ch-db" data-vol-label="pad">85%</div>
+            <div class="ch-tone">
+              <span>Tone</span>
+              <input class="ch-tone-slider" data-inst="pad" type="range" min="0" max="100" value="50" aria-label="pad tone" />
+            </div>
             <div class="ch-btns">
               <button class="ms-btn ch-mute" data-inst="pad" title="Mute Warm Pad">M</button>
               <button class="ms-btn ch-solo" data-inst="pad" title="Solo Warm Pad">S</button>
@@ -1067,6 +1448,10 @@
               <input class="vertical-fader ch-vol" data-inst="pluck" type="range" min="0" max="120" value="85" />
             </div>
             <div class="ch-db" data-vol-label="pluck">85%</div>
+            <div class="ch-tone">
+              <span>Tone</span>
+              <input class="ch-tone-slider" data-inst="pluck" type="range" min="0" max="100" value="50" aria-label="pluck tone" />
+            </div>
             <div class="ch-btns">
               <button class="ms-btn ch-mute" data-inst="pluck" title="Mute Pluck">M</button>
               <button class="ms-btn ch-solo" data-inst="pluck" title="Solo Pluck">S</button>
@@ -1080,6 +1465,10 @@
               <input class="vertical-fader ch-vol" data-inst="bass" type="range" min="0" max="120" value="90" />
             </div>
             <div class="ch-db" data-vol-label="bass">90%</div>
+            <div class="ch-tone">
+              <span>Tone</span>
+              <input class="ch-tone-slider" data-inst="bass" type="range" min="0" max="100" value="50" aria-label="bass tone" />
+            </div>
             <div class="ch-btns">
               <button class="ms-btn ch-mute" data-inst="bass" title="Mute Deep Bass">M</button>
               <button class="ms-btn ch-solo" data-inst="bass" title="Solo Deep Bass">S</button>
@@ -1093,6 +1482,10 @@
               <input class="vertical-fader ch-vol" data-inst="bell" type="range" min="0" max="120" value="85" />
             </div>
             <div class="ch-db" data-vol-label="bell">85%</div>
+            <div class="ch-tone">
+              <span>Tone</span>
+              <input class="ch-tone-slider" data-inst="bell" type="range" min="0" max="100" value="50" aria-label="bell tone" />
+            </div>
             <div class="ch-btns">
               <button class="ms-btn ch-mute" data-inst="bell" title="Mute Crystal Bell">M</button>
               <button class="ms-btn ch-solo" data-inst="bell" title="Solo Crystal Bell">S</button>
@@ -1191,17 +1584,41 @@
           <span>Mixer</span>
         </button>
 
-        <button id="undoBtn" class="btn" title="Undo your last stroke (Key Z)">
+        <button id="undoBtn" class="btn" title="Undo (Z)">
           <svg class="svg-icon" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
           <span>Undo</span>
         </button>
 
-        <button id="clearBtn" class="btn danger" title="Clear canvas">
+        <button id="redoBtn" class="btn dim" title="Redo (Shift+Z)">
+          <svg class="svg-icon" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+          <span>Redo</span>
+        </button>
+
+        <button id="clearBtn" class="btn danger" title="Clear strokes">
           <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
           <span>Clear</span>
         </button>
+
+        <div id="clearMenu" class="clear-menu" role="menu">
+          <button class="clear-opt" data-clear="all" role="menuitem">All strokes</button>
+          <button class="clear-opt" data-clear="mine" role="menuitem">My strokes only</button>
+        </div>
+
+        <button id="lowPowerBtn" class="btn" title="Low camera mode and performance overlay">Low</button>
       </div>
     </footer>
+  </div>
+
+  <!-- Host approval modal -->
+  <div id="admitModal" class="modal-backdrop">
+    <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="admitTitle">
+      <div class="modal-title" id="admitTitle">Let them in?</div>
+      <div class="modal-desc" id="admitDesc">Someone wants to join your room.</div>
+      <div class="modal-actions">
+        <button id="admitDenyBtn" class="btn">Deny</button>
+        <button id="admitAllowBtn" class="btn primary">Admit</button>
+      </div>
+    </div>
   </div>
 
   <!-- Join Room Modal -->
@@ -1236,11 +1653,15 @@
       // Hand tracking stability
       const PINCH_START_RATIO = 0.42;   // pinch gap / hand size, below this = pinch
       const PINCH_END_RATIO = 0.62;     // above this = release
-      const PINCH_CONFIRM_FRAMES = 3;   // frames a pinch must hold before it counts
+      const PINCH_CONFIRM_FRAMES = 2;   // frames a pinch must hold before it counts
       const HAND_LOST_GRACE_MS = 220;   // keep the current stroke through short dropouts
       const HAND_JUMP_DIST = 0.35;      // cursor jumps further than this = hand re-acquired
       const MIN_POINT_DIST = 0.0055;
       const STROKE_DEBOUNCE_MS = 190;
+      // Note rows live inside this band of the screen, clear of the top bar and the dock.
+      // Both drawing and note lookup use these two values, so every peer hears the same pitch.
+      const ROW_TOP = 0.12;
+      const ROW_BOTTOM = 0.80;
 
       const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
@@ -1253,10 +1674,10 @@
       };
 
       const INSTRUMENTS = {
-        pad:   { label: 'Warm Pad',     color: '#00f5ff', deep: 'rgba(0, 155, 195, 0.72)' },
-        pluck: { label: 'Pluck Synth',  color: '#a3ff12', deep: 'rgba(92, 185, 0, 0.72)' },
-        bass:  { label: 'Deep Bass',    color: '#ffb000', deep: 'rgba(205, 105, 0, 0.72)' },
-        bell:  { label: 'Crystal Bell', color: '#c06bff', deep: 'rgba(130, 50, 215, 0.72)' }
+        pad:   { label: 'Warm Pad',     color: '#A8C39B', deep: 'rgba(110, 143, 106, 0.72)' },
+        pluck: { label: 'Pluck Synth',  color: '#DFC078', deep: 'rgba(180, 150, 70, 0.72)' },
+        bass:  { label: 'Deep Bass',    color: '#C98A6E', deep: 'rgba(160, 100, 75, 0.72)' },
+        bell:  { label: 'Crystal Bell', color: '#ADA8D4', deep: 'rgba(120, 115, 170, 0.72)' }
       };
 
       const RANDOM_NAMES = ['Drift', 'Echo', 'Nova', 'Pulse', 'Aura', 'Vega', 'Lyra', 'Flux', 'Zephyr', 'Prism'];
@@ -1296,12 +1717,21 @@
         handLandmarks: null,
         smoothHandX: 0.5,
         smoothHandY: 0.5,
+        glideHandX: 0.5,
+        glideHandY: 0.5,
         lastHandSeenAt: 0,
         pinchOnFrames: 0,
         pinchOffFrames: 0,
 
         audioMuted: false,
         audioUnlocked: false,
+
+        twoHandMode: false,
+        modValue: 0.5,
+        modActiveUntil: 0,
+        lowPower: false,
+        perfFps: 0,
+        perfCam: 0,
 
         roomMode: 'solo',
         roomCode: null,
@@ -1319,10 +1749,10 @@
           delayMix: 0.18,
           filterCutoff: 14000,
           channels: {
-            pad:   { volume: 0.85, muted: false, solo: false },
-            pluck: { volume: 0.85, muted: false, solo: false },
-            bass:  { volume: 0.90, muted: false, solo: false },
-            bell:  { volume: 0.85, muted: false, solo: false }
+            pad:   { volume: 0.85, muted: false, solo: false, tone: 0.5 },
+            pluck: { volume: 0.85, muted: false, solo: false, tone: 0.5 },
+            bass:  { volume: 0.90, muted: false, solo: false, tone: 0.5 },
+            bell:  { volume: 0.85, muted: false, solo: false, tone: 0.5 }
           }
         }
       };
@@ -1386,11 +1816,30 @@
       const cancelJoinBtn = document.getElementById('cancelJoinBtn');
       const confirmJoinBtn = document.getElementById('confirmJoinBtn');
       const toastStack = document.getElementById('toastStack');
+      const manualOverlay = document.getElementById('manualOverlay');
+      const manualEnterBtn = document.getElementById('manualEnterBtn');
+      const manualBtn = document.getElementById('manualBtn');
+      const twoHandBtn = document.getElementById('twoHandBtn');
+      const lowPowerBtn = document.getElementById('lowPowerBtn');
+      const perfReadout = document.getElementById('perfReadout');
+      const redoBtn = document.getElementById('redoBtn');
+      const clearMenu = document.getElementById('clearMenu');
+      const shareScoreBtn = document.getElementById('shareScoreBtn');
+      const moodSelect = document.getElementById('moodSelect');
+      const admitModal = document.getElementById('admitModal');
+      const admitDesc = document.getElementById('admitDesc');
+      const admitAllowBtn = document.getElementById('admitAllowBtn');
+      const admitDenyBtn = document.getElementById('admitDenyBtn');
 
       function showToast(message, type = 'info', duration = 3200) {
         const toast = document.createElement('div');
         toast.className = `toast glass ${type}`;
-        toast.innerHTML = `<span class="toast-dot"></span><span>${escapeHtml(message)}</span>`;
+        toast.setAttribute('role', 'status');
+        const dot = document.createElement('span');
+        dot.className = 'toast-dot';
+        const text = document.createElement('span');
+        text.textContent = message;
+        toast.append(dot, text);
         toastStack.appendChild(toast);
         setTimeout(() => {
           toast.style.opacity = '0';
@@ -1400,27 +1849,31 @@
         }, duration);
       }
 
-      function escapeHtml(str) {
-        return String(str).replace(/[&<>"']/g, (c) => ({
-          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[c]));
-      }
-
+      let lastChipLabel = '';
       function updateTrackingChip() {
-        trackingChip.className = 'tracking-chip';
+        let cls = 'tracking-chip';
+        let label;
         if (state.cameraRunning) {
           if (state.isPinching) {
-            trackingChip.classList.add('pinching');
-            trackingChip.textContent = 'Pinching · Draw';
+            cls += ' pinching';
+            label = 'Pinching · Draw';
           } else if (state.handDetected) {
-            trackingChip.classList.add('hand-ok');
-            trackingChip.textContent = 'Hand Ready';
+            cls += ' hand-ok';
+            label = 'Hand Ready';
           } else {
-            trackingChip.textContent = 'Show Hand';
+            label = 'Show Hand';
           }
         } else {
-          trackingChip.textContent = state.mouseDrawEnabled ? 'Mouse / Touch' : 'View Only';
+          label = state.mouseDrawEnabled ? 'Mouse / Touch' : 'View Only';
         }
+        if (state.twoHandMode && performance.now() < state.modActiveUntil) {
+          label = '2H · ' + (state.mixer.filterCutoff / 1000).toFixed(1) + 'k';
+        }
+        // Runs every tracking frame: touch the DOM only when the text really changes.
+        if (label === lastChipLabel && trackingChip.className === cls) return;
+        lastChipLabel = label;
+        trackingChip.className = cls;
+        trackingChip.textContent = label;
       }
 
       /* =========================================================
@@ -1452,7 +1905,7 @@
 
       function mapYToNote(normY) {
         const notes = getCurrentScaleNotes();
-        const clamped = Math.max(0, Math.min(1, (normY - 0.06) / 0.88));
+        const clamped = Math.max(0, Math.min(1, (normY - ROW_TOP) / (ROW_BOTTOM - ROW_TOP)));
         const idx = Math.round((1 - clamped) * (notes.length - 1));
         return { idx, ...notes[idx] };
       }
@@ -1643,6 +2096,8 @@
         if (state.audioMuted || !audioCtx || audioCtx.state !== 'running') return;
         const dest = instGains[instrument] || masterFilter;
         const now = audioCtx.currentTime;
+        const channel = state.mixer.channels[instrument] || {};
+        const tone = channel.tone === undefined ? 0.5 : channel.tone;
 
         if (instrument === 'pad') {
           const osc1 = audioCtx.createOscillator();
@@ -1659,9 +2114,9 @@
 
           filter.type = 'lowpass';
           filter.Q.setValueAtTime(1.8, now);
-          filter.frequency.setValueAtTime(320, now);
-          filter.frequency.exponentialRampToValueAtTime(2100, now + 0.14);
-          filter.frequency.exponentialRampToValueAtTime(650, now + 0.85);
+          filter.frequency.setValueAtTime(240 + tone * 700, now);
+          filter.frequency.exponentialRampToValueAtTime(900 + tone * 4200, now + 0.14);
+          filter.frequency.exponentialRampToValueAtTime(420 + tone * 1100, now + 0.85);
 
           env.gain.setValueAtTime(0.0001, now);
           env.gain.linearRampToValueAtTime(0.20, now + 0.08);
@@ -1688,7 +2143,7 @@
 
           filter.type = 'lowpass';
           filter.Q.setValueAtTime(4.8, now);
-          filter.frequency.setValueAtTime(Math.min(6200, freq * 8), now);
+          filter.frequency.setValueAtTime(Math.min(9000, freq * (3 + tone * 12)), now);
           filter.frequency.exponentialRampToValueAtTime(Math.max(180, freq * 0.8), now + 0.19);
 
           env.gain.setValueAtTime(0.0001, now);
@@ -1718,8 +2173,8 @@
           triGain.gain.setValueAtTime(0.42, now);
 
           filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(620, now);
-          filter.frequency.exponentialRampToValueAtTime(160, now + 0.35);
+          filter.frequency.setValueAtTime(300 + tone * 900, now);
+          filter.frequency.exponentialRampToValueAtTime(120 + tone * 260, now + 0.35);
 
           env.gain.setValueAtTime(0.0001, now);
           env.gain.linearRampToValueAtTime(0.35, now + 0.015);
@@ -1746,9 +2201,9 @@
           carrier.type = 'sine';
           modulator.type = 'sine';
           carrier.frequency.setValueAtTime(freq, now);
-          modulator.frequency.setValueAtTime(freq * 2.756, now);
+          modulator.frequency.setValueAtTime(freq * (1.6 + tone * 2.4), now);
 
-          modGain.gain.setValueAtTime(freq * 2.1, now);
+          modGain.gain.setValueAtTime(freq * (0.8 + tone * 3.4), now);
           modGain.gain.exponentialRampToValueAtTime(1.0, now + 0.28);
 
           env.gain.setValueAtTime(0.0001, now);
@@ -1890,6 +2345,15 @@
         };
         state.activeLocalStroke = stroke;
         state.strokes.push(stroke);
+
+        // Long sessions must not grow without limit: drop the oldest finished stroke.
+        const MAX_STROKES = 240;
+        while (state.strokes.length > MAX_STROKES) {
+          const oldest = state.strokes.findIndex((s) => s !== state.activeLocalStroke);
+          if (oldest < 0) break;
+          state.strokes.splice(oldest, 1);
+        }
+
         hintBanner.classList.add('hidden');
 
         broadcastNet({
@@ -1930,9 +2394,11 @@
           type: 'stroke_end',
           strokeId: finished.id
         });
+        scheduleSave();
       }
 
       function undoMyLastStroke(ownerId = localUser.id, fromNetwork = false) {
+        if (!fromNetwork) pushHistory('last stroke');
         for (let i = state.strokes.length - 1; i >= 0; i--) {
           if (state.strokes[i].ownerId === ownerId) {
             state.strokes.splice(i, 1);
@@ -1945,15 +2411,7 @@
       }
 
       function clearAllStrokes(fromNetwork = false, actorName = localUser.name) {
-        state.strokes = [];
-        state.activeLocalStroke = null;
-        state.remoteActiveStrokes.clear();
-        if (!fromNetwork) {
-          broadcastNet({ type: 'clear_canvas', actorName });
-          showToast('Canvas cleared', 'info', 2000);
-        } else {
-          showToast(`${actorName} cleared the canvas`, 'info', 2400);
-        }
+        clearCanvas('all', fromNetwork, actorName);
       }
 
       /* =========================================================
@@ -2009,7 +2467,7 @@
               locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/${file}`
             });
             handsInstance.setOptions({
-              maxNumHands: 1,
+              maxNumHands: state.twoHandMode ? 2 : 1,
               modelComplexity: 1,
               minDetectionConfidence: 0.60,
               minTrackingConfidence: 0.50
@@ -2024,15 +2482,35 @@
           updateTrackingChip();
           showToast('Live video & hand tracking active! Pinch thumb + index to draw.', 'success');
 
+          // Feed the tracker a smaller frame: same accuracy, more results per second.
+          const trackCanvas = document.createElement('canvas');
+          const trackCtx = trackCanvas.getContext('2d');
+          const grabTrackFrame = () => {
+            const vw = videoEl.videoWidth;
+            const vh = videoEl.videoHeight;
+            if (!vw || !vh) return false;
+            const w = Math.min(state.lowPower ? 480 : 640, vw);
+            const h = Math.max(1, Math.round(vh * (w / vw)));
+            if (trackCanvas.width !== w || trackCanvas.height !== h) {
+              trackCanvas.width = w;
+              trackCanvas.height = h;
+            }
+            trackCtx.drawImage(videoEl, 0, 0, w, h);
+            return true;
+          };
+
           // Only send frames the camera really produced: no duplicate work, steadier frame rate.
           let lastVideoTime = -1;
+          let lastHandSentAt = 0;
           const pumpFrame = async () => {
             if (!state.cameraRunning) return;
-            if (videoEl.readyState >= 2 && !handFrameBusy && videoEl.currentTime !== lastVideoTime) {
+            const lowPowerDue = !state.lowPower || (performance.now() - lastHandSentAt) >= 40;
+            if (videoEl.readyState >= 2 && !handFrameBusy && videoEl.currentTime !== lastVideoTime && lowPowerDue) {
               lastVideoTime = videoEl.currentTime;
+              lastHandSentAt = performance.now();
               handFrameBusy = true;
               try {
-                await handsInstance.send({ image: videoEl });
+                if (grabTrackFrame()) await handsInstance.send({ image: trackCanvas });
               } catch (_) {} finally {
                 handFrameBusy = false;
               }
@@ -2129,8 +2607,8 @@
         }
       }
 
-      const handFilterX = new OneEuroFilter(1.2, 0.45);
-      const handFilterY = new OneEuroFilter(1.2, 0.45);
+      const handFilterX = new OneEuroFilter(1.7, 0.8);
+      const handFilterY = new OneEuroFilter(1.7, 0.8);
       const pinchFilter = new LowPassFilter();
       const handSizeFilter = new LowPassFilter();
 
@@ -2139,6 +2617,8 @@
         handFilterY.reset();
         pinchFilter.reset();
         handSizeFilter.reset();
+        state.glideHandX = state.smoothHandX;
+        state.glideHandY = state.smoothHandY;
         state.lastHandSeenAt = 0;
         state.pinchOnFrames = 0;
         state.pinchOffFrames = 0;
@@ -2147,7 +2627,17 @@
       function onHandResults(results) {
         if (!state.cameraRunning) return;
         const now = performance.now();
-        const landmarks = results.multiHandLandmarks && results.multiHandLandmarks[0];
+
+        camResults++;
+        if (now - camWindowStart > 700) {
+          state.perfCam = (camResults * 1000) / (now - camWindowStart);
+          camResults = 0;
+          camWindowStart = now;
+        }
+
+        const allHands = (results.multiHandLandmarks || []).filter(Boolean);
+        const landmarks = allHands[0] || null;
+        const modHand = state.twoHandMode && allHands.length > 1 ? allHands[1] : null;
 
         if (!landmarks) {
           // One lost frame is normal. Keep the hand and the stroke for a moment.
@@ -2171,6 +2661,8 @@
 
         state.handDetected = true;
         state.handLandmarks = landmarks;
+
+        if (modHand) updateHandModulation(modHand);
 
         const vw = videoEl.videoWidth || 1280;
         const vh = videoEl.videoHeight || 720;
@@ -2203,6 +2695,8 @@
           handFilterY.reset();
           state.smoothHandX = target.x;
           state.smoothHandY = target.y;
+          state.glideHandX = target.x;
+          state.glideHandY = target.y;
         }
         state.smoothHandX = handFilterX.filter(target.x, dt);
         state.smoothHandY = handFilterY.filter(target.y, dt);
@@ -2214,6 +2708,9 @@
           if (state.pinchOnFrames >= PINCH_CONFIRM_FRAMES) {
             state.isPinching = true;
             state.pinchOnFrames = 0;
+            // Start the stroke where the cursor is, not where it was.
+            state.glideHandX = state.smoothHandX;
+            state.glideHandY = state.smoothHandY;
             initAudioEngine();
             startStroke(state.smoothHandX, state.smoothHandY);
           }
@@ -2221,8 +2718,8 @@
           // Keep drawing until the release holds, then stop at once. No late points.
           state.pinchOffFrames += 1;
           state.pinchOnFrames = 0;
-          addStrokePoint(state.smoothHandX, state.smoothHandY);
           if (state.pinchOffFrames >= PINCH_CONFIRM_FRAMES) {
+            addStrokePoint(state.smoothHandX, state.smoothHandY);
             state.isPinching = false;
             state.pinchOffFrames = 0;
             endStroke();
@@ -2231,11 +2728,20 @@
           // Fingers still touch: cancel the release and keep the stroke.
           state.pinchOffFrames = 0;
           state.pinchOnFrames = 0;
-          addStrokePoint(state.smoothHandX, state.smoothHandY);
         }
 
         updateTrackingChip();
-        emitCursorMove(state.smoothHandX, state.smoothHandY, state.isPinching);
+      }
+
+      // The tracker sends about 30 results per second. This runs every screen frame
+      // and moves the cursor and the stroke between those results, so both stay smooth.
+      function stepHandCursor(dtSec) {
+        if (!state.cameraRunning || !state.handDetected) return;
+        const alpha = 1 - Math.exp(-Math.min(0.1, dtSec) / 0.028);
+        state.glideHandX += (state.smoothHandX - state.glideHandX) * alpha;
+        state.glideHandY += (state.smoothHandY - state.glideHandY) * alpha;
+        if (state.isPinching) addStrokePoint(state.glideHandX, state.glideHandY);
+        emitCursorMove(state.glideHandX, state.glideHandY, state.isPinching);
       }
 
       /* =========================================================
@@ -2354,7 +2860,7 @@
           color: localUser.color
         }];
         state.remoteCursors.forEach((c) => {
-          list.push({ id: c.id, name: c.name, color: c.color || '#00f5ff' });
+          list.push({ id: c.id, name: c.name, color: c.color || '#A8C39B' });
         });
 
         avatarStack.innerHTML = '';
@@ -2387,7 +2893,12 @@
           config: {
             iceServers: [
               { urls: 'stun:stun.l.google.com:19302' },
-              { urls: 'stun:stun1.l.google.com:19302' }
+              { urls: 'stun:stun1.l.google.com:19302' },
+              // Public relay, so peers on strict mobile networks can still meet.
+              // Swap these for your own TURN account when you deploy.
+              { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+              { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+              { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
             ]
           }
         });
@@ -2573,19 +3084,11 @@
             return;
           }
           if (msg.type === 'hello') {
-            state.remoteCursors.set(msg.senderId, {
-              id: msg.senderId,
-              name: msg.name,
-              color: msg.color,
-              instrument: msg.instrument,
-              x: 0.5, y: 0.5, pinching: false, updatedAt: Date.now()
-            });
-            renderCollaboratorAvatars();
-            showToast(`${msg.name} joined the room`, 'success', 2500);
-            broadcastNet(msg, msg.senderId);
+            // The host decides who comes in.
+            queueJoinRequest(sourceConn, msg);
             return;
           }
-          if (['cursor_move', 'stroke_start', 'stroke_point', 'stroke_end', 'undo_stroke', 'clear_canvas', 'bpm_change', 'tuning_change'].includes(msg.type)) {
+          if (['cursor_move', 'stroke_start', 'stroke_point', 'stroke_end', 'undo_stroke', 'clear_canvas', 'restore_state', 'bpm_change', 'tuning_change'].includes(msg.type)) {
             broadcastNet(msg, msg.senderId);
           }
         }
@@ -2715,7 +3218,24 @@
           }
 
           case 'clear_canvas': {
-            clearAllStrokes(true, msg.actorName || 'Collaborator');
+            clearCanvas(msg.mode === 'mine' ? 'mine' : 'all', true, msg.actorName || 'Collaborator', msg.ownerId || null);
+            break;
+          }
+
+          case 'restore_state': {
+            replaceStrokesWith(msg.strokes || []);
+            break;
+          }
+
+          case 'join_ok': {
+            state.peerConnected = true;
+            updateRoomUI();
+            break;
+          }
+
+          case 'join_denied': {
+            showToast('The host did not admit you.', 'error', 4000);
+            cleanupPeer();
             break;
           }
 
@@ -2758,6 +3278,7 @@
         bpmSlider.value = clamped;
         bpmValue.textContent = clamped;
         applyMixerToAudioGraph();
+        scheduleSave();
 
         if (broadcast) {
           broadcastNet({
@@ -2859,16 +3380,25 @@
           ctx.save();
           ctx.translate(canvasWidth, 0);
           ctx.scale(-1, 1);
-          ctx.globalAlpha = 0.96;
+          ctx.globalAlpha = 0.72;
           ctx.drawImage(videoEl, canvasWidth - ox - dw, oy, dw, dh);
           ctx.restore();
+
+          // Scrim: the grid and the note names must win over the video.
+          const scrim = ctx.createLinearGradient(0, 0, 0, canvasHeight);
+          scrim.addColorStop(0, 'rgba(8, 14, 10, 0.80)');
+          scrim.addColorStop(0.24, 'rgba(8, 14, 10, 0.24)');
+          scrim.addColorStop(0.74, 'rgba(8, 14, 10, 0.30)');
+          scrim.addColorStop(1, 'rgba(8, 14, 10, 0.84)');
+          ctx.fillStyle = scrim;
+          ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
           const vig = ctx.createRadialGradient(
             canvasWidth * 0.5, canvasHeight * 0.5, canvasWidth * 0.34,
             canvasWidth * 0.5, canvasHeight * 0.5, canvasWidth * 0.88
           );
-          vig.addColorStop(0, 'rgba(6, 8, 15, 0)');
-          vig.addColorStop(1, 'rgba(6, 8, 15, 0.40)');
+          vig.addColorStop(0, 'rgba(8, 14, 10, 0)');
+          vig.addColorStop(1, 'rgba(8, 14, 10, 0.46)');
           ctx.fillStyle = vig;
           ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         } else {
@@ -2876,8 +3406,8 @@
             canvasWidth * 0.5, canvasHeight * 0.45, 40,
             canvasWidth * 0.5, canvasHeight * 0.5, Math.max(canvasWidth, canvasHeight) * 0.75
           );
-          bg.addColorStop(0, '#10182b');
-          bg.addColorStop(1, '#06080f');
+          bg.addColorStop(0, '#132219');
+          bg.addColorStop(1, '#08100B');
           ctx.fillStyle = bg;
           ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         }
@@ -2888,22 +3418,14 @@
         const rootName = NOTE_NAMES[((state.tuning.transpose % 12) + 12) % 12];
         ctx.save();
 
-        ctx.font = '600 9px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        for (let b = 0; b < BEATS_PER_CYCLE; b++) {
+        for (let b = 1; b < BEATS_PER_CYCLE; b++) {
           const x = (b / BEATS_PER_CYCLE) * canvasWidth;
-          if (b > 0) {
-            ctx.strokeStyle = b === 4 ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.065)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(x, 0);
-            ctx.lineTo(x, canvasHeight);
-            ctx.stroke();
-          }
-          const beatCenter = ((b + 0.5) / BEATS_PER_CYCLE) * canvasWidth;
-          const activeBeat = Math.floor(state.playheadX * BEATS_PER_CYCLE) === b;
-          ctx.fillStyle = activeBeat ? 'rgba(255, 46, 147, 0.9)' : 'rgba(255, 255, 255, 0.25)';
-          ctx.fillText(String(b + 1), beatCenter, canvasHeight - 86);
+          ctx.strokeStyle = b === 4 ? 'rgba(237, 231, 214, 0.22)' : 'rgba(237, 231, 214, 0.08)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvasHeight);
+          ctx.stroke();
         }
 
         ctx.font = '600 10px "JetBrains Mono", monospace';
@@ -2915,14 +3437,14 @@
           else state.rowGlows[i] = 0;
 
           const glow = state.rowGlows[i];
-          const normY = 0.06 + (1 - i / (notes.length - 1)) * 0.88;
+          const normY = ROW_TOP + (1 - i / (notes.length - 1)) * (ROW_BOTTOM - ROW_TOP);
           const y = normY * canvasHeight;
           const pitchClass = notes[i].name.replace(/-?\d+$/, '');
           const isRoot = pitchClass === rootName;
 
           ctx.strokeStyle = glow > 0.05
-            ? `rgba(255, 255, 255, ${0.12 + glow * 0.35})`
-            : (isRoot ? 'rgba(0, 245, 255, 0.16)' : 'rgba(255, 255, 255, 0.05)');
+            ? `rgba(237, 231, 214, ${0.10 + glow * 0.32})`
+            : (isRoot ? 'rgba(168, 195, 155, 0.22)' : 'rgba(237, 231, 214, 0.08)');
           ctx.lineWidth = glow > 0.05 ? 1.5 : 1;
           ctx.beginPath();
           ctx.moveTo(0, y);
@@ -2932,14 +3454,14 @@
           const lbl = notes[i].name;
           const pillW = ctx.measureText(lbl).width + 10;
           ctx.fillStyle = glow > 0.05
-            ? `rgba(255, 46, 147, ${0.25 + glow * 0.45})`
-            : 'rgba(8, 12, 22, 0.52)';
+            ? `rgba(232, 160, 172, ${0.22 + glow * 0.42})`
+            : 'rgba(10, 18, 13, 0.5)';
           roundRect(ctx, 10, y - 9, pillW, 18, 6);
           ctx.fill();
 
           ctx.fillStyle = glow > 0.05
-            ? '#ffffff'
-            : (isRoot ? 'rgba(0, 245, 255, 0.95)' : 'rgba(240, 244, 255, 0.72)');
+            ? '#FFFFFF'
+            : (isRoot ? 'rgba(168, 195, 155, 0.95)' : 'rgba(237, 231, 214, 0.66)');
           ctx.fillText(lbl, 15, y + 0.5);
         }
 
@@ -2969,15 +3491,15 @@
             const r = jellyWidth * 0.65;
 
             ctx.shadowColor = s.color;
-            ctx.shadowBlur = 20 + s.flash * 16;
-            ctx.globalAlpha = 0.78;
+            ctx.shadowBlur = 8 + s.flash * 8;
+            ctx.globalAlpha = 0.9;
             ctx.fillStyle = s.color;
             ctx.beginPath();
             ctx.arc(px, py, r, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.shadowBlur = 0;
-            ctx.globalAlpha = 0.85;
+            ctx.globalAlpha = 0.28;
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
             ctx.arc(px - r * 0.28, py - r * 0.28, r * 0.32, 0, Math.PI * 2);
@@ -3005,32 +3527,26 @@
             );
           };
 
+          // Flat ink line with a light halo, not a glossy neon tube.
           ctx.shadowColor = s.color;
-          ctx.shadowBlur = 22 + s.flash * 18;
-          ctx.globalAlpha = 0.52;
+          ctx.shadowBlur = 8 + s.flash * 10;
+          ctx.globalAlpha = 0.30;
           ctx.strokeStyle = deepColor;
-          ctx.lineWidth = jellyWidth + 4;
+          ctx.lineWidth = jellyWidth + 3;
           buildPath(0, 1.5);
           ctx.stroke();
 
-          ctx.shadowBlur = 10;
-          ctx.globalAlpha = 0.76 + s.flash * 0.16;
+          ctx.shadowBlur = 0;
+          ctx.globalAlpha = 0.92;
           ctx.strokeStyle = s.color;
           ctx.lineWidth = jellyWidth;
           buildPath(0, 0);
           ctx.stroke();
 
-          ctx.shadowBlur = 0;
-          ctx.globalAlpha = 0.42;
+          ctx.globalAlpha = 0.14;
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = jellyWidth * 0.46;
+          ctx.lineWidth = jellyWidth * 0.4;
           buildPath(0, 0);
-          ctx.stroke();
-
-          ctx.globalAlpha = 0.78 + s.flash * 0.2;
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = Math.max(2.2, jellyWidth * 0.22);
-          buildPath(-2.2, -3.0);
           ctx.stroke();
         }
 
@@ -3076,23 +3592,23 @@
 
         const trailWidth = 58;
         const grad = ctx.createLinearGradient(px - trailWidth, 0, px, 0);
-        grad.addColorStop(0, 'rgba(255, 46, 147, 0)');
-        grad.addColorStop(1, 'rgba(255, 46, 147, 0.26)');
+        grad.addColorStop(0, 'rgba(232, 160, 172, 0)');
+        grad.addColorStop(1, 'rgba(232, 160, 172, 0.2)');
         ctx.fillStyle = grad;
         ctx.fillRect(px - trailWidth, 0, trailWidth, canvasHeight);
 
-        ctx.shadowColor = '#ff2e93';
-        ctx.shadowBlur = 22;
-        ctx.strokeStyle = '#ff2e93';
-        ctx.lineWidth = 3;
+        ctx.shadowColor = 'rgba(232, 160, 172, 0.6)';
+        ctx.shadowBlur = 10;
+        ctx.strokeStyle = '#E8A0AC';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(px, 0);
         ctx.lineTo(px, canvasHeight);
         ctx.stroke();
 
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = 'rgba(255, 230, 244, 0.95)';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(237, 231, 214, 0.55)';
+        ctx.lineWidth = 0.7;
         ctx.beginPath();
         ctx.moveTo(px, 0);
         ctx.lineTo(px, canvasHeight);
@@ -3101,48 +3617,46 @@
         ctx.restore();
       }
 
+      // Hand cursor: a technical reticle. No skeleton, no lines on the hand.
       function drawLocalHandOverlay() {
-        if (!state.cameraRunning || !state.handDetected || !state.handLandmarks) return;
-        const lm = state.handLandmarks;
-        const color = localUser.color;
+        if (!state.cameraRunning || !state.handDetected) return;
+        const cx = state.glideHandX * canvasWidth;
+        const cy = state.glideHandY * canvasHeight;
+        const pinching = state.isPinching;
+        const color = pinching ? '#E8A0AC' : localUser.color;
+        const r = pinching ? 13 : 19;
 
         ctx.save();
-        const connections = [
-          [0,1],[1,2],[2,3],[3,4],
-          [0,5],[5,6],[6,7],[7,8],
-          [5,9],[9,10],[10,11],[11,12],
-          [9,13],[13,14],[14,15],[15,16],
-          [13,17],[17,18],[18,19],[19,20],[0,17]
-        ];
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
-        ctx.lineWidth = 1.6;
-        for (const [a, b] of connections) {
-          const pa = mapLandmarkToNormalized(lm[a].x, lm[a].y);
-          const pb = mapLandmarkToNormalized(lm[b].x, lm[b].y);
-          ctx.beginPath();
-          ctx.moveTo(pa.x * canvasWidth, pa.y * canvasHeight);
-          ctx.lineTo(pb.x * canvasWidth, pb.y * canvasHeight);
-          ctx.stroke();
-        }
-
-        const cx = state.smoothHandX * canvasWidth;
-        const cy = state.smoothHandY * canvasHeight;
-
-        ctx.shadowColor = color;
-        ctx.shadowBlur = state.isPinching ? 22 : 12;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = state.isPinching ? 3.5 : 2.2;
+        const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 3.2);
+        halo.addColorStop(0, pinching ? 'rgba(232, 160, 172, 0.26)' : 'rgba(237, 231, 214, 0.14)');
+        halo.addColorStop(1, 'rgba(237, 231, 214, 0)');
+        ctx.fillStyle = halo;
         ctx.beginPath();
-        ctx.arc(cx, cy, state.isPinching ? 11 : 17, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.setLineDash(pinching ? [] : [3, 4]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          ctx.moveTo(cx + Math.cos(a) * (r + 3), cy + Math.sin(a) * (r + 3));
+          ctx.lineTo(cx + Math.cos(a) * (r + 9), cy + Math.sin(a) * (r + 9));
+        }
         ctx.stroke();
 
-        if (state.isPinching) {
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(cx, cy, pinching ? 3.4 : 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.restore();
       }
 
@@ -3156,7 +3670,7 @@
           if (now - c.updatedAt > 12000) return;
           const px = c.x * canvasWidth;
           const py = c.y * canvasHeight;
-          const col = c.color || '#00f5ff';
+          const col = c.color || '#A8C39B';
 
           ctx.shadowColor = col;
           ctx.shadowBlur = c.pinching ? 18 : 8;
@@ -3219,8 +3733,17 @@
         state.prevPlayheadX = state.playheadX;
         state.playheadX = phase;
 
+        perfFrames++;
+        if (nowPerf - perfWindowStart > 700) {
+          state.perfFps = (perfFrames * 1000) / (nowPerf - perfWindowStart);
+          perfFrames = 0;
+          perfWindowStart = nowPerf;
+          updatePerfReadout();
+        }
+
         checkPlayheadIntersections(state.prevPlayheadX, state.playheadX);
         updateJellyPhysics(dtSec);
+        stepHandCursor(dtSec);
         updateSpectrumUI();
 
         drawWebcamBackground();
@@ -3292,8 +3815,25 @@
         setBpm(e.target.value, true);
       });
 
-      undoBtn.addEventListener('click', () => undoMyLastStroke(localUser.id, false));
-      clearBtn.addEventListener('click', () => clearAllStrokes(false));
+      // Undo and redo are wired in section 14.
+
+      function openManual() {
+        manualOverlay.classList.add('open');
+        manualEnterBtn.focus();
+      }
+      function closeManual() {
+        manualOverlay.classList.remove('open');
+      }
+      manualBtn.addEventListener('click', openManual);
+      manualEnterBtn.addEventListener('click', () => {
+        closeManual();
+        initAudioEngine();
+        startCamera(true);
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeManual();
+      });
+      // Clear opens a menu; wired in section 14.
 
       function toggleMixer(forceState = null) {
         const next = forceState !== null ? forceState : !mixerDrawer.classList.contains('open');
@@ -3314,7 +3854,10 @@
         else if (e.key === '3') selectInstrument('bass');
         else if (e.key === '4') selectInstrument('bell');
         else if (e.key.toLowerCase() === 'm') toggleMixer();
-        else if (e.key.toLowerCase() === 'z') undoMyLastStroke(localUser.id, false);
+        else if (e.key.toLowerCase() === 'z') {
+          if (e.shiftKey) redoAction();
+          else undoAction();
+        }
         else if (e.code === 'Space') {
           e.preventDefault();
           toggleMuteAudio();
@@ -3516,19 +4059,486 @@
       });
 
       /* =========================================================
-         14. BOOTSTRAP, AUTO-START VIDEO & ?room=CODE AUTO-JOIN
+         14. HISTORY, SAVE/LOAD, MOODS, TWO HANDS, PERFORMANCE
+         ========================================================= */
+      const STORAGE_KEY = 'airwave-session-v2';
+      const historyStack = [];
+      const redoStack = [];
+      let restoringHistory = false;
+      let saveTimer = null;
+      let camResults = 0;
+      let camWindowStart = performance.now();
+      let perfFrames = 0;
+      let perfWindowStart = performance.now();
+
+      const MOODS = {
+        bloom:  { label: 'Bloom',  scale: 'pent_maj', transpose: 0,  reverb: 0.34, delay: 0.16, filter: 12000, tone: 0.52, bpm: 108 },
+        drift:  { label: 'Drift',  scale: 'lydian',   transpose: 2,  reverb: 0.52, delay: 0.30, filter: 9000,  tone: 0.28, bpm: 88 },
+        ritual: { label: 'Ritual', scale: 'dorian',   transpose: -2, reverb: 0.24, delay: 0.22, filter: 6800,  tone: 0.66, bpm: 122 },
+        glass:  { label: 'Glass',  scale: 'pent_min', transpose: 3,  reverb: 0.46, delay: 0.12, filter: 15000, tone: 0.82, bpm: 98 }
+      };
+
+      function cloneStrokes(list) {
+        return list.map((s) => ({ ...s, points: s.points.map((p) => ({ ...p })) }));
+      }
+
+      function cloneStrokeForNet(s) {
+        return {
+          id: s.id,
+          ownerId: s.ownerId,
+          ownerName: s.ownerName,
+          instrument: s.instrument,
+          color: s.color,
+          createdAt: s.createdAt,
+          points: s.points.map((p) => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4) }))
+        };
+      }
+
+      function replaceStrokesWith(list) {
+        state.strokes = list.map((s) => ({
+          ...s,
+          points: (s.points || []).map((p) => createJellyPoint(p.x, p.y, false)),
+          flash: 0,
+          lastTriggeredAt: 0,
+          lastNoteIdx: -1
+        }));
+        state.activeLocalStroke = null;
+        state.remoteActiveStrokes.clear();
+      }
+
+      function pushHistory(label) {
+        if (restoringHistory) return;
+        historyStack.push({ label, strokes: cloneStrokes(state.strokes) });
+        if (historyStack.length > 24) historyStack.shift();
+        redoStack.length = 0;
+        updateHistoryButtons();
+      }
+
+      function updateHistoryButtons() {
+        undoBtn.classList.toggle('dim', historyStack.length === 0);
+        redoBtn.classList.toggle('dim', redoStack.length === 0);
+      }
+
+      function broadcastRestore() {
+        broadcastNet({ type: 'restore_state', strokes: state.strokes.map(cloneStrokeForNet) });
+      }
+
+      function undoAction() {
+        const entry = historyStack.pop();
+        if (!entry) {
+          undoMyLastStroke(localUser.id, false);
+          return;
+        }
+        redoStack.push({ label: entry.label, strokes: cloneStrokes(state.strokes) });
+        state.strokes = entry.strokes;
+        state.activeLocalStroke = null;
+        broadcastRestore();
+        updateHistoryButtons();
+        scheduleSave();
+        showToast('Undo: ' + entry.label, 'info', 1600);
+      }
+
+      function redoAction() {
+        const entry = redoStack.pop();
+        if (!entry) return;
+        historyStack.push({ label: entry.label, strokes: cloneStrokes(state.strokes) });
+        state.strokes = entry.strokes;
+        state.activeLocalStroke = null;
+        broadcastRestore();
+        updateHistoryButtons();
+        scheduleSave();
+        showToast('Redo: ' + entry.label, 'info', 1600);
+      }
+
+      function clearCanvas(kind, fromNetwork = false, actorName = localUser.name, ownerId = null) {
+        if (fromNetwork) {
+          if (kind === 'mine' && ownerId) {
+            state.strokes = state.strokes.filter((s) => s.ownerId !== ownerId);
+          } else {
+            state.strokes = [];
+          }
+          state.activeLocalStroke = null;
+          state.remoteActiveStrokes.clear();
+          showToast(kind === 'mine'
+            ? actorName + ' cleared their strokes'
+            : actorName + ' cleared the canvas', 'info', 2400);
+          return;
+        }
+
+        pushHistory(kind === 'mine' ? 'clear my strokes' : 'clear all strokes');
+        if (kind === 'mine') {
+          state.strokes = state.strokes.filter((s) => s.ownerId !== localUser.id);
+        } else {
+          state.strokes = [];
+        }
+        state.activeLocalStroke = null;
+        state.remoteActiveStrokes.clear();
+        broadcastNet({ type: 'clear_canvas', actorName, mode: kind, ownerId: localUser.id });
+        showToast(kind === 'mine' ? 'Your strokes cleared. Z undoes it.' : 'Canvas cleared. Z undoes it.', 'info', 2600);
+        scheduleSave();
+      }
+
+      /* --- Session storage and links ------------------------- */
+      function serializeStrokes(maxStrokes, maxPoints) {
+        const list = state.strokes.slice(-maxStrokes);
+        return list.map((s) => {
+          const step = Math.max(1, Math.ceil(s.points.length / maxPoints));
+          return {
+            id: s.id,
+            ownerId: s.ownerId,
+            ownerName: s.ownerName,
+            instrument: s.instrument,
+            color: s.color,
+            createdAt: s.createdAt,
+            points: s.points
+              .filter((_, i) => i % step === 0 || i === s.points.length - 1)
+              .map((p) => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4) }))
+          };
+        });
+      }
+
+      function sessionData(strokeLimit = 200) {
+        return {
+          v: 2,
+          bpm: state.bpm,
+          tuning: { ...state.tuning },
+          mixer: {
+            masterVolume: state.mixer.masterVolume,
+            reverbMix: state.mixer.reverbMix,
+            delayMix: state.mixer.delayMix,
+            filterCutoff: state.mixer.filterCutoff,
+            channels: JSON.parse(JSON.stringify(state.mixer.channels))
+          },
+          instrument: localUser.instrument,
+          strokes: serializeStrokes(strokeLimit, 140)
+        };
+      }
+
+      function saveSession() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionData(200)));
+        } catch (_) {}
+      }
+
+      function scheduleSave() {
+        if (saveTimer) return;
+        saveTimer = setTimeout(() => { saveTimer = null; saveSession(); }, 1200);
+      }
+
+      function encodeSession() {
+        const bytes = new TextEncoder().encode(JSON.stringify(sessionData(60)));
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      function decodeSession(str) {
+        const bin = atob(str);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      }
+
+      function syncMixerUI() {
+        reverbSlider.value = Math.round(state.mixer.reverbMix * 100);
+        reverbVal.textContent = Math.round(state.mixer.reverbMix * 100) + '%';
+        delaySlider.value = Math.round(state.mixer.delayMix * 100);
+        delayVal.textContent = Math.round(state.mixer.delayMix * 100) + '%';
+        filterSlider.value = Math.round(state.mixer.filterCutoff);
+        filterVal.textContent = state.mixer.filterCutoff >= 1000
+          ? (state.mixer.filterCutoff / 1000).toFixed(1) + ' kHz'
+          : Math.round(state.mixer.filterCutoff) + ' Hz';
+        masterVolSlider.value = Math.round(state.mixer.masterVolume * 100);
+        masterVolVal.textContent = Math.round(state.mixer.masterVolume * 100) + '%';
+
+        Object.entries(state.mixer.channels).forEach(([inst, ch]) => {
+          const vol = document.querySelector('.ch-vol[data-inst="' + inst + '"]');
+          if (vol) {
+            vol.value = Math.round(ch.volume * 100);
+            updateChannelFillBar(inst, Math.round(ch.volume * 100));
+          }
+          const lbl = document.querySelector('[data-vol-label="' + inst + '"]');
+          if (lbl) lbl.textContent = Math.round(ch.volume * 100) + '%';
+          const tone = document.querySelector('.ch-tone-slider[data-inst="' + inst + '"]');
+          if (tone) tone.value = Math.round((ch.tone === undefined ? 0.5 : ch.tone) * 100);
+          const mute = document.querySelector('.ch-mute[data-inst="' + inst + '"]');
+          if (mute) mute.classList.toggle('mute-on', !!ch.muted);
+          const solo = document.querySelector('.ch-solo[data-inst="' + inst + '"]');
+          if (solo) solo.classList.toggle('solo-on', !!ch.solo);
+        });
+      }
+
+      function applySession(data) {
+        if (!data || !Array.isArray(data.strokes)) return false;
+        restoringHistory = true;
+        replaceStrokesWith(data.strokes);
+        if (data.tuning) {
+          state.tuning = { ...state.tuning, ...data.tuning };
+          updateTuningUI();
+        }
+        if (data.mixer && data.mixer.channels) {
+          state.mixer.masterVolume = data.mixer.masterVolume ?? state.mixer.masterVolume;
+          state.mixer.reverbMix = data.mixer.reverbMix ?? state.mixer.reverbMix;
+          state.mixer.delayMix = data.mixer.delayMix ?? state.mixer.delayMix;
+          state.mixer.filterCutoff = data.mixer.filterCutoff ?? state.mixer.filterCutoff;
+          Object.keys(state.mixer.channels).forEach((inst) => {
+            const saved = data.mixer.channels[inst];
+            if (saved) Object.assign(state.mixer.channels[inst], saved);
+          });
+          syncMixerUI();
+        }
+        if (data.bpm) setBpm(data.bpm, false);
+        if (data.instrument && INSTRUMENTS[data.instrument]) {
+          localUser.instrument = data.instrument;
+          localUser.color = INSTRUMENTS[data.instrument].color;
+          document.querySelectorAll('.inst-pill').forEach((p) => {
+            p.classList.toggle('selected', p.dataset.inst === data.instrument);
+          });
+        }
+        applyMixerToAudioGraph();
+        historyStack.length = 0;
+        redoStack.length = 0;
+        restoringHistory = false;
+        updateHistoryButtons();
+        return true;
+      }
+
+      function restoreOnBoot() {
+        const match = window.location.hash.match(/^#s=(.+)$/);
+        if (match) {
+          try {
+            if (applySession(decodeSession(match[1]))) {
+              showToast('Score link loaded', 'success', 2800);
+              return;
+            }
+          } catch (_) {}
+        }
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (applySession(data) && data.strokes && data.strokes.length) {
+            showToast('Last session restored. Z undoes the last clear.', 'info', 3000);
+          }
+        } catch (_) {}
+      }
+
+      /* --- Moods and timbre ---------------------------------- */
+      function applyMood(key) {
+        const mood = MOODS[key];
+        if (!mood) return;
+        state.tuning.scaleKey = mood.scale;
+        state.tuning.transpose = mood.transpose;
+        state.mixer.reverbMix = mood.reverb;
+        state.mixer.delayMix = mood.delay;
+        state.mixer.filterCutoff = mood.filter;
+        Object.values(state.mixer.channels).forEach((ch) => { ch.tone = mood.tone; });
+        updateTuningUI();
+        syncMixerUI();
+        setBpm(mood.bpm, true);
+        broadcastNet({ type: 'tuning_change', tuning: state.tuning });
+        applyMixerToAudioGraph();
+        scheduleSave();
+        showToast('Mood: ' + mood.label, 'info', 1800);
+      }
+
+      /* --- Two hands ----------------------------------------- */
+      function setTwoHandMode(on) {
+        state.twoHandMode = !!on;
+        twoHandBtn.classList.toggle('active-mouse', state.twoHandMode);
+        twoHandBtn.setAttribute('aria-pressed', String(state.twoHandMode));
+        if (handsInstance) handsInstance.setOptions({ maxNumHands: state.twoHandMode ? 2 : 1 });
+        updateTrackingChip();
+        showToast(state.twoHandMode
+          ? 'Two hands: raise the second hand to set the master filter'
+          : 'One hand: pinch to draw', 'info', 2800);
+      }
+
+      function updateHandModulation(hand) {
+        const midY = (hand[0].y + hand[9].y) * 0.5;
+        const target = Math.max(0, Math.min(1, 1 - midY));
+        state.modValue += (target - state.modValue) * 0.2;
+        state.modActiveUntil = performance.now() + 400;
+        const hz = Math.round(180 * Math.pow(80, state.modValue));
+        if (hz === Math.round(state.mixer.filterCutoff)) return;
+        state.mixer.filterCutoff = hz;
+        filterSlider.value = hz;
+        filterVal.textContent = hz >= 1000 ? (hz / 1000).toFixed(1) + ' kHz' : hz + ' Hz';
+        applyMixerToAudioGraph();
+      }
+
+      /* --- Performance --------------------------------------- */
+      function updatePerfReadout() {
+        if (!state.lowPower) {
+          perfReadout.style.display = 'none';
+          return;
+        }
+        perfReadout.style.display = '';
+        perfReadout.textContent = 'FPS ' + state.perfFps.toFixed(0) + ' · CAM ' + state.perfCam.toFixed(0) + ' · LOW';
+      }
+
+      function setLowPower(on) {
+        state.lowPower = !!on;
+        lowPowerBtn.classList.toggle('active-mouse', state.lowPower);
+        updatePerfReadout();
+        showToast(state.lowPower ? 'Low camera mode on: 480px, 24 frames a second' : 'Low camera mode off', 'info', 2200);
+      }
+
+      /* --- Host approval ------------------------------------- */
+      const joinRequests = [];
+      let currentJoin = null;
+
+      function queueJoinRequest(conn, msg) {
+        joinRequests.push({ conn, msg });
+        showNextJoinRequest();
+      }
+
+      function showNextJoinRequest() {
+        if (currentJoin || joinRequests.length === 0) return;
+        currentJoin = joinRequests.shift();
+        admitDesc.textContent = (currentJoin.msg.name || 'A player') + ' wants to join room ' + state.roomCode + '.';
+        admitModal.classList.add('open');
+      }
+
+      function resolveJoinRequest(allow) {
+        if (!currentJoin) return;
+        const conn = currentJoin.conn;
+        const msg = currentJoin.msg;
+        currentJoin = null;
+        admitModal.classList.remove('open');
+        try {
+          if (allow) {
+            conn.send({ type: 'join_ok' });
+            state.remoteCursors.set(msg.senderId, {
+              id: msg.senderId,
+              name: msg.name,
+              color: msg.color,
+              instrument: msg.instrument,
+              x: 0.5, y: 0.5, pinching: false, updatedAt: Date.now()
+            });
+            renderCollaboratorAvatars();
+            showToast(msg.name + ' joined the room', 'success', 2400);
+            broadcastNet(msg, msg.senderId);
+          } else {
+            conn.send({ type: 'join_denied' });
+            setTimeout(() => { try { conn.close(); } catch (_) {} }, 80);
+            showToast('Join denied', 'info', 1800);
+          }
+        } catch (_) {}
+        setTimeout(showNextJoinRequest, 300);
+      }
+
+      /* --- Self tests ---------------------------------------- */
+      function runSelfTests() {
+        const out = [];
+        const check = (name, cond) => out.push({ name, pass: !!cond });
+        const notes = getCurrentScaleNotes();
+
+        check('top of the band is the top note', mapYToNote(ROW_TOP).idx === 0);
+        check('bottom of the band is the last note', mapYToNote(ROW_BOTTOM).idx === notes.length - 1);
+        check('notes clamp above', mapYToNote(-5).idx === notes.length - 1);
+        check('notes clamp below', mapYToNote(5).idx === 0);
+
+        const saved = cloneStrokes(state.strokes);
+        state.strokes.push({
+          id: 'selftest', ownerId: 'selftest', ownerName: 'Test', instrument: 'pad',
+          color: '#fff', points: [createJellyPoint(0.5, 0.5, false)],
+          createdAt: Date.now(), flash: 0, lastTriggeredAt: 0, lastNoteIdx: -1
+        });
+        pushHistory('self test');
+        state.strokes = state.strokes.filter((s) => s.id !== 'selftest');
+        undoAction();
+        check('undo brings a cleared stroke back', state.strokes.some((s) => s.id === 'selftest'));
+        redoAction();
+        check('redo clears it again', !state.strokes.some((s) => s.id === 'selftest'));
+        state.strokes = saved;
+        historyStack.length = 0;
+        redoStack.length = 0;
+        updateHistoryButtons();
+
+        const decoded = decodeSession(encodeSession());
+        check('session encodes and decodes', !!decoded && Array.isArray(decoded.strokes));
+        check('session keeps the tempo', decoded.bpm >= 40 && decoded.bpm <= 180);
+        check('clear menu present', !!document.getElementById('clearMenu'));
+        check('host approval present', !!document.getElementById('admitModal'));
+        check('two-hand control present', !!document.getElementById('twoHandBtn'));
+        return out;
+      }
+
+      /* --- Wiring -------------------------------------------- */
+      undoBtn.addEventListener('click', undoAction);
+      redoBtn.addEventListener('click', redoAction);
+      twoHandBtn.addEventListener('click', () => setTwoHandMode(!state.twoHandMode));
+      lowPowerBtn.addEventListener('click', () => setLowPower(!state.lowPower));
+      admitAllowBtn.addEventListener('click', () => resolveJoinRequest(true));
+      admitDenyBtn.addEventListener('click', () => resolveJoinRequest(false));
+
+      clearBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearMenu.classList.toggle('open');
+      });
+      clearMenu.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-clear]');
+        if (!btn) return;
+        clearCanvas(btn.dataset.clear);
+        clearMenu.classList.remove('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (!clearMenu.contains(e.target) && e.target !== clearBtn) clearMenu.classList.remove('open');
+      });
+
+      document.querySelectorAll('.ch-tone-slider').forEach((slider) => {
+        slider.addEventListener('input', (e) => {
+          const inst = e.target.dataset.inst;
+          if (state.mixer.channels[inst]) state.mixer.channels[inst].tone = Number(e.target.value) / 100;
+          scheduleSave();
+        });
+      });
+
+      moodSelect.addEventListener('change', (e) => {
+        if (e.target.value) applyMood(e.target.value);
+      });
+
+      shareScoreBtn.addEventListener('click', async () => {
+        try {
+          const url = window.location.origin + window.location.pathname + '#s=' + encodeSession();
+          await navigator.clipboard.writeText(url);
+          showToast('Score link copied. It keeps the last 60 strokes.', 'success', 3200);
+        } catch (_) {
+          showToast('Could not copy the link. Check the browser permission.', 'error', 3200);
+        }
+      });
+
+      mixerDrawer.addEventListener('input', scheduleSave);
+      mixerDrawer.addEventListener('click', scheduleSave);
+      window.addEventListener('beforeunload', saveSession);
+      setInterval(saveSession, 15000);
+
+      if (new URLSearchParams(window.location.search).get('selftest') === '1') {
+        setTimeout(() => {
+          const results = runSelfTests();
+          const passed = results.filter((r) => r.pass).length;
+          console.table(results);
+          document.title = 'AirWave tests ' + passed + '/' + results.length;
+          showToast('Self tests: ' + passed + '/' + results.length + ' passed. See the console.', passed === results.length ? 'success' : 'error', 6000);
+        }, 500);
+      }
+
+      /* =========================================================
+         15. BOOTSTRAP & ?room=CODE AUTO-JOIN
          ========================================================= */
       updateAudioUI();
       updateRoomUI();
       updateTuningUI();
       updateTrackingChip();
+      restoreOnBoot();
       requestAnimationFrame(renderLoop);
-
-      startCamera(true);
 
       const urlParams = new URLSearchParams(window.location.search);
       const roomParam = urlParams.get('room');
       if (roomParam && roomParam.trim().length >= 3) {
+        // An invite link goes straight to the room, not through the manual.
+        closeManual();
         joinRoom(roomParam.trim(), localUser.name);
       }
     })();
