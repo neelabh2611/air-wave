@@ -6610,17 +6610,7 @@
         const mags = new Float32Array(w).fill(1);
         try {
           if (!eqCurveCtx) eqCurveCtx = new OfflineAudioContext(1, 128, 44100);
-          EQ_BANDS.forEach((band) => {
-            const f = eqCurveCtx.createBiquadFilter();
-            f.type = band.shape;
-            f.frequency.value = band.freq;
-            f.Q.value = 0.9;
-            f.gain.value = Number(state.eq[band.key]) || 0;
-            const m = new Float32Array(w);
-            const ph = new Float32Array(w);
-            f.getFrequencyResponse(freqs, m, ph);
-            for (let i = 0; i < w; i++) mags[i] *= m[i];
-          });
+          addEqResponse(freqs, mags);
         } catch (_) {}
 
         const points = [];
@@ -6629,19 +6619,7 @@
           points.push([i, yFor(Math.max(-15, Math.min(15, db)))]);
         }
 
-        g.beginPath();
-        g.moveTo(0, h);
-        points.forEach(([x, y]) => g.lineTo(x, y));
-        g.lineTo(w, h);
-        g.closePath();
-        g.fillStyle = 'rgba(168, 195, 155, 0.14)';
-        g.fill();
-
-        g.beginPath();
-        points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-        g.strokeStyle = '#A8C39B';
-        g.lineWidth = 2;
-        g.stroke();
+        paintCurve(g, points, '#A8C39B', 'rgba(168, 195, 155, 0.14)', h);
       }
 
       function syncSynthUI() {
@@ -6932,6 +6910,56 @@
         return { g, w, h };
       }
 
+      function paintCurve(g, pts, stroke, fill, closeY) {
+        if (fill) {
+          g.beginPath();
+          g.moveTo(pts[0][0], closeY);
+          pts.forEach(([x, y]) => g.lineTo(x, y));
+          g.lineTo(pts[pts.length - 1][0], closeY);
+          g.closePath();
+          g.fillStyle = fill;
+          g.fill();
+        }
+        g.beginPath();
+        pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.strokeStyle = stroke;
+        g.lineWidth = 2;
+        g.stroke();
+      }
+
+      function graphPoints(g, pts) {
+        g.fillStyle = '#EDE7D6';
+        pts.forEach(([x, y]) => g.fillRect(x - 4, y - 4, 8, 8));
+      }
+
+      function graphLabels(g, pts, labels, h) {
+        g.font = '13px ui-monospace, monospace';
+        g.textAlign = 'center';
+        g.textBaseline = 'bottom';
+        g.fillStyle = 'rgba(237, 231, 214, 0.6)';
+        pts.forEach(([x], i) => g.fillText(labels[i], x, h - 5));
+        g.textBaseline = 'alphabetic';
+      }
+
+      function addEqResponse(freqs, mags) {
+        const width = freqs.length;
+        EQ_BANDS.forEach((band) => {
+          const f = eqCurveCtx.createBiquadFilter();
+          f.type = band.shape;
+          f.frequency.value = band.freq;
+          f.Q.value = 0.9;
+          f.gain.value = Number(state.eq[band.key]) || 0;
+          const m = new Float32Array(width);
+          const ph = new Float32Array(width);
+          f.getFrequencyResponse(freqs, m, ph);
+          for (let i = 0; i < width; i++) mags[i] *= m[i];
+        });
+      }
+
+      function rolledValues(list) {
+        return list.map(() => +(0.08 + Math.random() * 0.84).toFixed(2));
+      }
+
       function fxResponse(width) {
         const freqs = new Float32Array(width);
         for (let i = 0; i < width; i++) freqs[i] = 20 * Math.pow(20000 / 20, i / (width - 1));
@@ -6946,17 +6974,7 @@
           const ph = new Float32Array(width);
           lp.getFrequencyResponse(freqs, m, ph);
           for (let i = 0; i < width; i++) mags[i] *= m[i];
-          EQ_BANDS.forEach((band) => {
-            const f = eqCurveCtx.createBiquadFilter();
-            f.type = band.shape;
-            f.frequency.value = band.freq;
-            f.Q.value = 0.9;
-            f.gain.value = Number(state.eq[band.key]) || 0;
-            const mb = new Float32Array(width);
-            const pb = new Float32Array(width);
-            f.getFrequencyResponse(freqs, mb, pb);
-            for (let i = 0; i < width; i++) mags[i] *= mb[i];
-          });
+          addEqResponse(freqs, mags);
         } catch (_) {}
         return mags;
       }
@@ -6970,18 +6988,13 @@
         for (let i = 0; i < w; i++) {
           pts.push([i, yFor(20 * Math.log10(Math.max(0.0001, mags[i])))]);
         }
-        g.beginPath();
-        g.moveTo(0, h);
-        pts.forEach(([x, y]) => g.lineTo(x, y));
-        g.lineTo(w, h);
-        g.closePath();
-        g.fillStyle = 'rgba(168, 195, 155, 0.14)';
-        g.fill();
-        g.beginPath();
-        pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-        g.strokeStyle = '#A8C39B';
-        g.lineWidth = 2;
-        g.stroke();
+        // 0 dB guide, so the flat part of the curve has a reference.
+        const zeroY = yFor(0);
+        g.strokeStyle = 'rgba(237, 231, 214, 0.16)';
+        g.setLineDash([3, 4]);
+        g.beginPath(); g.moveTo(0, zeroY); g.lineTo(w, zeroY); g.stroke();
+        g.setLineDash([]);
+        paintCurve(g, pts, '#A8C39B', 'rgba(168, 195, 155, 0.10)', h);
 
         // Handle at the cutoff frequency.
         const cutX = Math.round((Math.log(state.mixer.filterCutoff / 20) / Math.log(20000 / 20)) * (w - 1));
@@ -7018,8 +7031,8 @@
         for (let k = 0; k < 9; k++) {
           const beat = k * div;
           if (beat > beats) break;
-          const amp = Math.min(0.95, (0.3 + mix) * Math.pow(Math.max(0, Math.min(0.85, fb)), k));
-          bars.push({ x: (beat / beats) * w, amp });
+          const amp = 0.9 * Math.pow(Math.max(0, Math.min(0.85, fb)), k);
+          bars.push({ x: Math.max(3, (beat / beats) * (w - 4)), amp });
         }
         g.strokeStyle = 'rgba(223, 192, 120, 0.42)';
         g.lineWidth = 1;
@@ -7030,9 +7043,10 @@
           g.stroke();
         });
         g.fillStyle = '#DFC078';
+        const wet = 0.35 + Math.min(0.6, mix);
         bars.forEach((b) => {
           const y = h - b.amp * h * 0.9;
-          g.globalAlpha = 0.4 + Math.min(0.6, b.amp);
+          g.globalAlpha = wet;
           g.fillRect(b.x - 4, y - 3, 8, 6);
         });
         g.globalAlpha = 1;
@@ -7053,24 +7067,10 @@
         const vals = state.randomFx;
         const labels = ['FLT', 'SPC', 'ECH', 'FBK', 'MID', 'TNE'];
         const pts = vals.map((v, i) => [((i + 0.5) * w) / vals.length, h - (v * (h - 28)) - 14]);
-        g.beginPath();
-        g.moveTo(0, h);
-        pts.forEach(([x, y]) => g.lineTo(x, y));
-        g.lineTo(w, h);
-        g.closePath();
-        g.fillStyle = 'rgba(201, 138, 110, 0.16)';
-        g.fill();
-        g.beginPath();
-        pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-        g.strokeStyle = '#C98A6E';
-        g.lineWidth = 2;
-        g.stroke();
-        g.font = '13px ui-monospace, monospace';
-        g.textAlign = 'center';
-        g.fillStyle = 'rgba(237, 231, 214, 0.55)';
-        pts.forEach(([x], i) => g.fillText(labels[i], x, h - 3));
-        g.fillStyle = '#EDE7D6';
-        pts.forEach(([x, y]) => g.fillRect(x - 4, y - 4, 8, 8));
+        paintCurve(g, pts, '#C98A6E', 'rgba(201, 138, 110, 0.16)', h);
+        graphLabels(g, pts, labels, h);
+        graphPoints(g, pts);
+        randomFxVal.textContent = randomFxLegend();
       }
 
       function drawRandomEqGraph() {
@@ -7084,21 +7084,14 @@
           const x = (Math.log(band.freq / 30) / Math.log(20000 / 30)) * (w - 1);
           return [x, yFor((v * 2 - 1) * 12)];
         });
-        g.beginPath();
-        g.moveTo(0, h / 2);
-        pts.forEach(([x, y]) => g.lineTo(x, y));
-        g.lineTo(w, h / 2);
-        g.strokeStyle = '#ADA8D4';
-        g.lineWidth = 2;
-        g.stroke();
-        g.fillStyle = 'rgba(173, 168, 212, 0.14)';
-        g.fill();
-        g.font = '13px ui-monospace, monospace';
-        g.textAlign = 'center';
-        g.fillStyle = 'rgba(237, 231, 214, 0.55)';
-        pts.forEach(([x], i) => g.fillText(labels[i], x, h - 3));
-        g.fillStyle = '#EDE7D6';
-        pts.forEach(([x, y]) => g.fillRect(x - 4, y - 4, 8, 8));
+        g.strokeStyle = 'rgba(237, 231, 214, 0.16)';
+        g.setLineDash([3, 4]);
+        g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+        g.setLineDash([]);
+        paintCurve(g, pts, '#ADA8D4', 'rgba(173, 168, 212, 0.10)', h / 2);
+        graphLabels(g, pts, labels, h);
+        graphPoints(g, pts);
+        randomEqVal.textContent = randomEqLegend();
       }
 
       function randomFxLegend() {
@@ -7127,9 +7120,6 @@
         scheduleSave();
         drawFxGraph();
         drawDelayGraph();
-        drawRandomEqGraph();
-        randomFxVal.textContent = randomFxLegend();
-        randomEqVal.textContent = randomEqLegend();
       }
 
       function applyRandomEq() {
@@ -7140,21 +7130,20 @@
         syncEqUI();
         scheduleSave();
         drawFxGraph();
-        randomEqVal.textContent = randomEqLegend();
       }
 
-      function rollRandomFx() {
-        state.randomFx = state.randomFx.map(() => +(0.08 + Math.random() * 0.84).toFixed(2));
+      function rollRandomFx(silent) {
+        state.randomFx = rolledValues(state.randomFx);
         drawRandomFxGraph();
         applyRandomFx();
-        showToast('Random FX shape applied', 'info', 1800);
+        if (!silent) showToast('Random FX shape applied', 'info', 1800);
       }
 
-      function rollRandomEq() {
-        state.randomEq = state.randomEq.map(() => +(0.08 + Math.random() * 0.84).toFixed(2));
+      function rollRandomEq(silent) {
+        state.randomEq = rolledValues(state.randomEq);
         drawRandomEqGraph();
         applyRandomEq();
-        showToast('Random EQ shape applied', 'info', 1800);
+        if (!silent) showToast('Random EQ shape applied', 'info', 1800);
       }
 
       function drawGraphLab() {
@@ -7162,8 +7151,6 @@
         drawDelayGraph();
         drawRandomFxGraph();
         drawRandomEqGraph();
-        randomFxVal.textContent = randomFxLegend();
-        randomEqVal.textContent = randomEqLegend();
       }
 
       function graphPoint(canvas, e) {
@@ -7213,7 +7200,9 @@
       dragCanvas(randomFxGraph, (p) => {
         const count = state.randomFx.length;
         const idx = Math.max(0, Math.min(count - 1, Math.floor(p.x * count)));
-        state.randomFx[idx] = +Math.max(0.03, Math.min(0.97, 1 - (p.y * 0.94 + 0.03))).toFixed(2);
+        const h = randomFxGraph.height;
+        const v = (h - 14 - p.y * h) / (h - 28);
+        state.randomFx[idx] = +Math.max(0.03, Math.min(0.97, v)).toFixed(2);
         drawRandomFxGraph();
         applyRandomFx();
       });
@@ -7227,7 +7216,9 @@
           const d = Math.abs(bx - p.x);
           if (d < bestDist) { bestDist = d; best = i; }
         });
-        state.randomEq[best] = +Math.max(0.03, Math.min(0.97, 1 - (p.y * 0.94 + 0.03))).toFixed(2);
+        const h = randomEqGraph.height;
+        const v = 0.5 + (0.5 - p.y) * (h / (h - 32));
+        state.randomEq[best] = +Math.max(0.03, Math.min(0.97, v)).toFixed(2);
         drawRandomEqGraph();
         applyRandomEq();
       });
@@ -7235,12 +7226,8 @@
       rollFxBtn.addEventListener('click', rollRandomFx);
       rollEqBtn.addEventListener('click', rollRandomEq);
       rollAllBtn.addEventListener('click', () => {
-        state.randomFx = state.randomFx.map(() => +(0.08 + Math.random() * 0.84).toFixed(2));
-        state.randomEq = state.randomEq.map(() => +(0.08 + Math.random() * 0.84).toFixed(2));
-        drawRandomFxGraph();
-        drawRandomEqGraph();
-        applyRandomFx();
-        applyRandomEq();
+        rollRandomFx(true);
+        rollRandomEq(true);
         showToast('Random FX and EQ shapes applied', 'success', 2000);
       });
 
