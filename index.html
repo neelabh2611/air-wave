@@ -1215,6 +1215,42 @@
     .ch-tone-slider { width: 100% !important; height: 10px; }
     .ch-tone-slider::-webkit-slider-thumb { width: 7px; height: 7px; margin-top: -3px; }
 
+    .ch-pan, .ch-send {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .ch-mini-label {
+      font-family: var(--mono);
+      font-size: 0.46rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--paper-faint);
+      white-space: nowrap;
+    }
+    .ch-mini-slider { width: 100% !important; height: 10px; }
+
+    .tool-row {
+      position: fixed;
+      top: 62px;
+      left: 14px;
+      z-index: 23;
+      display: flex;
+      gap: 4px;
+    }
+    .tool-row .btn {
+      height: 28px;
+      padding: 0 8px;
+      font-size: 0.5rem;
+      letter-spacing: 0.08em;
+    }
+    @media (max-width: 640px) {
+      .tool-row { top: 56px; left: 8px; }
+      .tool-row .btn { height: 26px; padding: 0 6px; }
+    }
+
     .dock-cluster:last-of-type { position: relative; }
 
     /* =========================================================
@@ -1465,6 +1501,24 @@
     .tl-step.beat { border-color: var(--line-2); }
     .tl-step.on { background: var(--sage); border-color: var(--sage); }
     .tl-step.now { box-shadow: inset 0 0 0 1px var(--rose); }
+
+    .tl-drumbar {
+      display: flex;
+      gap: 4px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    #tlDrumBars .chip-btn { flex: 0 0 auto; min-width: 56px; }
+    .tl-rec-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--rose);
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .btn.recording { border-color: var(--rose); color: var(--rose); }
 
     /* The timeline has its own space: hide the first loop card behind it. */
     body:has(.timeline-drawer.open) .guide-card { display: none; }
@@ -1933,6 +1987,12 @@
     </div>
   </header>
 
+  <div class="tool-row" role="group" aria-label="Canvas tools">
+    <button id="toolDrawBtn" class="btn btn-hud glass active-mouse" title="Draw tool (V)" aria-pressed="true">Draw</button>
+    <button id="toolSelectBtn" class="btn btn-hud glass" title="Select a clip (S)" aria-pressed="false">Select</button>
+    <button id="toolEraseBtn" class="btn btn-hud glass" title="Erase a clip (E)" aria-pressed="false">Erase</button>
+  </div>
+
   <div id="hintBanner" class="hint-banner glass">
     <span>Pinch thumb &amp; index in air — or drag with mouse/touch — to paint bouncy jelly melodies</span>
   </div>
@@ -2028,6 +2088,14 @@
               <span>Tone</span>
               <input class="ch-tone-slider" data-inst="pad" type="range" min="0" max="100" value="50" aria-label="pad tone" />
             </div>
+            <div class="ch-pan">
+              <span class="ch-mini-label" data-pan-label="pad">Pan C</span>
+              <input class="ch-mini-slider ch-pan-slider" data-inst="pad" type="range" min="-50" max="50" step="1" value="0" aria-label="pad pan" />
+            </div>
+            <div class="ch-send">
+              <span class="ch-mini-label" data-send-label="pad">Send 20%</span>
+              <input class="ch-mini-slider ch-send-slider" data-inst="pad" type="range" min="0" max="100" step="1" value="20" aria-label="pad reverb send" />
+            </div>
             <div class="ch-btns">
               <button class="ms-btn ch-mute" data-inst="pad" title="Mute Warm Pad">M</button>
               <button class="ms-btn ch-solo" data-inst="pad" title="Solo Warm Pad">S</button>
@@ -2044,6 +2112,14 @@
             <div class="ch-tone">
               <span>Tone</span>
               <input class="ch-tone-slider" data-inst="pluck" type="range" min="0" max="100" value="50" aria-label="pluck tone" />
+            </div>
+            <div class="ch-pan">
+              <span class="ch-mini-label" data-pan-label="pluck">Pan C</span>
+              <input class="ch-mini-slider ch-pan-slider" data-inst="pluck" type="range" min="-50" max="50" step="1" value="0" aria-label="pluck pan" />
+            </div>
+            <div class="ch-send">
+              <span class="ch-mini-label" data-send-label="pluck">Send 20%</span>
+              <input class="ch-mini-slider ch-send-slider" data-inst="pluck" type="range" min="0" max="100" step="1" value="20" aria-label="pluck reverb send" />
             </div>
             <div class="ch-btns">
               <button class="ms-btn ch-mute" data-inst="pluck" title="Mute Pluck">M</button>
@@ -2062,6 +2138,14 @@
               <span>Tone</span>
               <input class="ch-tone-slider" data-inst="bass" type="range" min="0" max="100" value="50" aria-label="bass tone" />
             </div>
+            <div class="ch-pan">
+              <span class="ch-mini-label" data-pan-label="bass">Pan C</span>
+              <input class="ch-mini-slider ch-pan-slider" data-inst="bass" type="range" min="-50" max="50" step="1" value="0" aria-label="bass pan" />
+            </div>
+            <div class="ch-send">
+              <span class="ch-mini-label" data-send-label="bass">Send 20%</span>
+              <input class="ch-mini-slider ch-send-slider" data-inst="bass" type="range" min="0" max="100" step="1" value="20" aria-label="bass reverb send" />
+            </div>
             <div class="ch-btns">
               <button class="ms-btn ch-mute" data-inst="bass" title="Mute Deep Bass">M</button>
               <button class="ms-btn ch-solo" data-inst="bass" title="Solo Deep Bass">S</button>
@@ -2078,6 +2162,14 @@
             <div class="ch-tone">
               <span>Tone</span>
               <input class="ch-tone-slider" data-inst="bell" type="range" min="0" max="100" value="50" aria-label="bell tone" />
+            </div>
+            <div class="ch-pan">
+              <span class="ch-mini-label" data-pan-label="bell">Pan C</span>
+              <input class="ch-mini-slider ch-pan-slider" data-inst="bell" type="range" min="-50" max="50" step="1" value="0" aria-label="bell pan" />
+            </div>
+            <div class="ch-send">
+              <span class="ch-mini-label" data-send-label="bell">Send 20%</span>
+              <input class="ch-mini-slider ch-send-slider" data-inst="bell" type="range" min="0" max="100" step="1" value="20" aria-label="bell reverb send" />
             </div>
             <div class="ch-btns">
               <button class="ms-btn ch-mute" data-inst="bell" title="Mute Crystal Bell">M</button>
@@ -2136,6 +2228,7 @@
         <span id="tlStatus" class="tl-status">2 bars · 110 BPM</span>
       </div>
       <div class="tl-actions">
+        <button id="tlRecBtn" class="btn btn-xs" aria-pressed="false" title="Record this session as a video file">Rec</button>
         <button id="tlPlayBtn" class="btn btn-xs" aria-pressed="true">Pause</button>
         <button id="tlCloseBtn" class="btn btn-xs">Done</button>
       </div>
@@ -2169,6 +2262,7 @@
     <div id="tlRuler" class="tl-ruler"></div>
     <div id="tlLanes" class="tl-lanes"></div>
     <div id="tlInspector" class="tl-inspector">Tap a clip to edit it.</div>
+    <div id="tlDrumBars" class="tl-drumbar" role="group" aria-label="Drum pattern bar"></div>
     <div id="tlDrums" class="tl-drums"></div>
   </section>
 
@@ -2423,7 +2517,9 @@
         metro: false,
         drumVolume: 0.7,
         selectedId: null,
-        drums: { kick: [], snare: [], hat: [], clap: [] },
+        tool: 'draw',
+        drumEditBar: 0,
+        drumBars: [{ kick: [], snare: [], hat: [], clap: [] }],
 
         tuning: {
           scaleKey: 'pent_maj',
@@ -2437,10 +2533,10 @@
           delayMix: 0.18,
           filterCutoff: 14000,
           channels: {
-            pad:   { volume: 0.85, muted: false, solo: false, tone: 0.5 },
-            pluck: { volume: 0.85, muted: false, solo: false, tone: 0.5 },
-            bass:  { volume: 0.90, muted: false, solo: false, tone: 0.5 },
-            bell:  { volume: 0.85, muted: false, solo: false, tone: 0.5 }
+            pad:   { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
+            pluck: { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
+            bass:  { volume: 0.90, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
+            bell:  { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 }
           }
         }
       };
@@ -2451,6 +2547,9 @@
       const videoEl = document.getElementById('webcamVideo');
       const canvas = document.getElementById('stageCanvas');
       const ctx = canvas.getContext('2d');
+      const toolDrawBtn = document.getElementById('toolDrawBtn');
+      const toolSelectBtn = document.getElementById('toolSelectBtn');
+      const toolEraseBtn = document.getElementById('toolEraseBtn');
 
       const trackingChip = document.getElementById('trackingChip');
       const roomStatusDot = document.getElementById('roomStatusDot');
@@ -2633,6 +2732,11 @@
       let delayNode = null;
       let delaySend = null;
       let instGains = {};
+      let instPans = {};
+      let instSends = {};
+      let recDest = null;
+      let mediaRecorder = null;
+      let recChunks = [];
 
       function initAudioEngine() {
         if (!audioCtx) {
@@ -2677,7 +2781,21 @@
           ['pad', 'pluck', 'bass', 'bell'].forEach((inst) => {
             const g = audioCtx.createGain();
             instGains[inst] = g;
-            g.connect(masterFilter);
+            // A per-channel space send feeds the same reverb bus as the master.
+            const send = audioCtx.createGain();
+            send.gain.value = 0.2;
+            instSends[inst] = send;
+            g.connect(send);
+            if (reverbSend) send.connect(reverbSend);
+            // Pan sits after the fader, so the mix stays dry in the centre.
+            if (audioCtx.createStereoPanner) {
+              const pan = audioCtx.createStereoPanner();
+              instPans[inst] = pan;
+              g.connect(pan);
+              pan.connect(masterFilter);
+            } else {
+              g.connect(masterFilter);
+            }
           });
 
           // Drums get their own bus, just before the master filter.
@@ -2701,6 +2819,9 @@
 
           limiter.connect(masterAnalyser);
           masterAnalyser.connect(audioCtx.destination);
+          // A second copy of the mix goes to the recorder.
+          recDest = audioCtx.createMediaStreamDestination();
+          masterAnalyser.connect(recDest);
           applyMixerToAudioGraph();
         }
 
@@ -2749,6 +2870,8 @@
           const gNode = instGains[inst];
           if (!gNode) return;
           const active = !ch.muted && (!anySolo || ch.solo);
+          if (instPans[inst]) instPans[inst].pan.setTargetAtTime(ch.pan || 0, now, 0.02);
+          if (instSends[inst]) instSends[inst].gain.setTargetAtTime(ch.send === undefined ? 0.2 : ch.send, now, 0.03);
           gNode.gain.setTargetAtTime(active ? ch.volume : 0, now, 0.02);
         });
       }
@@ -3463,13 +3586,64 @@
         };
       }
 
+      function findStrokeAt(nx, ny) {
+        const rect = canvas.getBoundingClientRect();
+        const rx = 18 / Math.max(1, rect.width);
+        const ry = 18 / Math.max(1, rect.height);
+        let best = null;
+        let bestD = Infinity;
+        for (const s of state.strokes) {
+          for (let i = 0; i < s.points.length; i++) {
+            const dx = (s.points[i].x - nx) / rx;
+            const dy = (s.points[i].y - ny) / ry;
+            const d = dx * dx + dy * dy;
+            if (d < bestD) { bestD = d; best = s; }
+          }
+        }
+        return bestD <= 1 ? best : null;
+      }
+
+      function setTool(tool) {
+        state.tool = ['draw', 'select', 'erase'].includes(tool) ? tool : 'draw';
+        const map = { draw: toolDrawBtn, select: toolSelectBtn, erase: toolEraseBtn };
+        Object.entries(map).forEach(([key, btn]) => {
+          btn.classList.toggle('active-mouse', key === state.tool);
+          btn.setAttribute('aria-pressed', String(key === state.tool));
+        });
+        if (state.mouseDrawEnabled) {
+          canvas.style.cursor = { draw: 'crosshair', select: 'pointer', erase: 'cell' }[state.tool];
+        }
+      }
+
+      function useToolAt(pt) {
+        const hit = findStrokeAt(pt.x, pt.y);
+        if (!hit) {
+          showToast('No clip under the pointer.', 'info', 1500);
+          return;
+        }
+        if (state.tool === 'select') {
+          state.selectedId = hit.id;
+          toggleTimeline(true);
+          renderTimeline();
+          renderInspector();
+          showToast('Clip selected in the timeline.', 'info', 1600);
+          return;
+        }
+        state.selectedId = hit.id;
+        deleteSelected();
+      }
+
       canvas.addEventListener('pointerdown', (e) => {
         initAudioEngine();
-        if (!state.mouseDrawEnabled) return;
         if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        const pt = getPointerNorm(e);
+        if (state.tool !== 'draw') {
+          useToolAt(pt);
+          return;
+        }
+        if (!state.mouseDrawEnabled) return;
         canvas.setPointerCapture(e.pointerId);
         state.isPointerDrawing = true;
-        const pt = getPointerNorm(e);
         startStroke(pt.x, pt.y);
         emitCursorMove(pt.x, pt.y, true);
       });
@@ -3477,6 +3651,7 @@
       canvas.addEventListener('pointermove', (e) => {
         if (!state.mouseDrawEnabled) return;
         const pt = getPointerNorm(e);
+        if (state.tool !== 'draw') { emitCursorMove(pt.x, pt.y, false); return; }
         emitCursorMove(pt.x, pt.y, state.isPointerDrawing);
         if (!state.isPointerDrawing) return;
         addStrokePoint(pt.x, pt.y);
@@ -3800,10 +3975,7 @@
             bpmSlider.value = msg.bpm;
             bpmValue.textContent = msg.bpm;
             if ([1, 2, 4].includes(Number(msg.loopBars))) state.loopBars = Number(msg.loopBars);
-            if (msg.drums) {
-              state.drums = normalizeDrums(msg.drums);
-              renderDrums();
-            }
+            if (msg.drumBars || msg.drums) applyDrumBars(msg);
             if (msg.tuning) {
               state.tuning = { ...state.tuning, ...msg.tuning };
               updateTuningUI();
@@ -4030,10 +4202,7 @@
           }
 
           case 'drum_pattern': {
-            if (msg.drums) {
-              state.drums = normalizeDrums(msg.drums);
-              renderDrums();
-            }
+            if (msg.drumBars || msg.drums) applyDrumBars(msg);
             break;
           }
 
@@ -4666,7 +4835,7 @@
       function toggleMixer(forceState = null) {
         const next = forceState !== null ? forceState : !mixerDrawer.classList.contains('open');
         // One drawer at a time.
-        if (next && typeof toggleTimeline === 'function') toggleTimeline(false);
+        if (next) toggleTimeline(false);
         mixerDrawer.classList.toggle('open', next);
         mixerToggleBtn.classList.toggle('active-mixer', next);
       }
@@ -4679,7 +4848,10 @@
 
       window.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-        if (e.key === '1') selectInstrument('pad');
+        if (e.key.toLowerCase() === 'v') setTool('draw');
+        else if (e.key.toLowerCase() === 's') setTool('select');
+        else if (e.key.toLowerCase() === 'e') setTool('erase');
+        else if (e.key === '1') selectInstrument('pad');
         else if (e.key === '2') selectInstrument('pluck');
         else if (e.key === '3') selectInstrument('bass');
         else if (e.key === '4') selectInstrument('bell');
@@ -4691,6 +4863,10 @@
         else if (e.code === 'Space') {
           e.preventDefault();
           toggleMuteAudio();
+        }
+        else if (e.key.toLowerCase() === 'r' && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
+          initAudioEngine();
+          toggleRecording();
         }
       });
 
@@ -4725,6 +4901,12 @@
         state.tuning.fineTuneCents = -31.77;
         emitTuningChange();
       });
+
+      function panText(pan) {
+        const p = Math.round((pan || 0) * 50);
+        if (p === 0) return 'Pan C';
+        return 'Pan ' + (p < 0 ? 'L' : 'R') + Math.abs(p);
+      }
 
       function updateChannelFillBar(inst, pct) {
         const fill = document.querySelector(`[data-fill="${inst}"]`);
@@ -4769,6 +4951,30 @@
         });
       });
 
+      document.querySelectorAll('.ch-pan-slider').forEach((slider) => {
+        slider.addEventListener('input', (e) => {
+          initAudioEngine();
+          const inst = e.target.dataset.inst;
+          if (!state.mixer.channels[inst]) return;
+          state.mixer.channels[inst].pan = Number(e.target.value) / 50;
+          const lbl = document.querySelector(`[data-pan-label="${inst}"]`);
+          if (lbl) lbl.textContent = panText(state.mixer.channels[inst].pan);
+          applyMixerToAudioGraph();
+        });
+      });
+
+      document.querySelectorAll('.ch-send-slider').forEach((slider) => {
+        slider.addEventListener('input', (e) => {
+          initAudioEngine();
+          const inst = e.target.dataset.inst;
+          if (!state.mixer.channels[inst]) return;
+          state.mixer.channels[inst].send = Number(e.target.value) / 100;
+          const lbl = document.querySelector(`[data-send-label="${inst}"]`);
+          if (lbl) lbl.textContent = 'Send ' + e.target.value + '%';
+          applyMixerToAudioGraph();
+        });
+      });
+
       reverbSlider.addEventListener('input', (e) => {
         initAudioEngine();
         const pct = Number(e.target.value);
@@ -4808,10 +5014,10 @@
         state.mixer.delayMix = 0.18;
         state.mixer.filterCutoff = 14000;
         state.mixer.channels = {
-          pad:   { volume: 0.85, muted: false, solo: false },
-          pluck: { volume: 0.85, muted: false, solo: false },
-          bass:  { volume: 0.90, muted: false, solo: false },
-          bell:  { volume: 0.85, muted: false, solo: false }
+          pad:   { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
+          pluck: { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
+          bass:  { volume: 0.90, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 },
+          bell:  { volume: 0.85, muted: false, solo: false, tone: 0.5, pan: 0, send: 0.20 }
         };
 
         reverbSlider.value = 28; reverbVal.textContent = '28%';
@@ -4829,6 +5035,14 @@
           if (lbl) lbl.textContent = `${pct}%`;
           if (mBtn) mBtn.classList.remove('mute-on');
           if (sBtn) sBtn.classList.remove('solo-on');
+          const pan = document.querySelector('.ch-pan-slider[data-inst="' + inst + '"]');
+          if (pan) pan.value = Math.round((ch.pan || 0) * 50);
+          const panLbl = document.querySelector('[data-pan-label="' + inst + '"]');
+          if (panLbl) panLbl.textContent = panText(ch.pan);
+          const send = document.querySelector('.ch-send-slider[data-inst="' + inst + '"]');
+          if (send) send.value = Math.round((ch.send === undefined ? 0.2 : ch.send) * 100);
+          const sendLbl = document.querySelector('[data-send-label="' + inst + '"]');
+          if (sendLbl) sendLbl.textContent = 'Send ' + Math.round((ch.send === undefined ? 0.2 : ch.send) * 100) + '%';
           updateChannelFillBar(inst, pct);
         });
 
@@ -5038,7 +5252,7 @@
           v: 2,
           bpm: state.bpm,
           loopBars: state.loopBars,
-          drums: JSON.parse(JSON.stringify(state.drums)),
+          drumBars: drumPatternList(),
           drumVolume: state.drumVolume,
           tuning: { ...state.tuning },
           mixer: {
@@ -5100,6 +5314,14 @@
           if (lbl) lbl.textContent = Math.round(ch.volume * 100) + '%';
           const tone = document.querySelector('.ch-tone-slider[data-inst="' + inst + '"]');
           if (tone) tone.value = Math.round((ch.tone === undefined ? 0.5 : ch.tone) * 100);
+          const pan = document.querySelector('.ch-pan-slider[data-inst="' + inst + '"]');
+          if (pan) pan.value = Math.round((ch.pan || 0) * 50);
+          const panLbl = document.querySelector('[data-pan-label="' + inst + '"]');
+          if (panLbl) panLbl.textContent = panText(ch.pan);
+          const send = document.querySelector('.ch-send-slider[data-inst="' + inst + '"]');
+          if (send) send.value = Math.round((ch.send === undefined ? 0.2 : ch.send) * 100);
+          const sendLbl = document.querySelector('[data-send-label="' + inst + '"]');
+          if (sendLbl) sendLbl.textContent = 'Send ' + Math.round((ch.send === undefined ? 0.2 : ch.send) * 100) + '%';
           const mute = document.querySelector('.ch-mute[data-inst="' + inst + '"]');
           if (mute) mute.classList.toggle('mute-on', !!ch.muted);
           const solo = document.querySelector('.ch-solo[data-inst="' + inst + '"]');
@@ -5127,10 +5349,7 @@
           syncMixerUI();
         }
         if ([1, 2, 4].includes(Number(data.loopBars))) state.loopBars = Number(data.loopBars);
-        if (data.drums) {
-          state.drums = normalizeDrums(data.drums);
-          renderDrums();
-        }
+        if (data.drumBars || data.drums) applyDrumBars(data);
         if (typeof data.drumVolume === 'number') state.drumVolume = Math.max(0, Math.min(1, data.drumVolume));
         if (data.bpm) setBpm(data.bpm, false);
         if (data.instrument && INSTRUMENTS[data.instrument]) {
@@ -5177,6 +5396,11 @@
         bpm: state.bpm,
         lowPower: state.lowPower,
         twoHand: state.twoHandMode,
+        tool: state.tool,
+        drumEditBar: state.drumEditBar,
+        drumBars: drumPatternList(),
+        channels: JSON.parse(JSON.stringify(state.mixer.channels)),
+        recording: !!mediaRecorder,
         history: historyStack.length,
         redo: redoStack.length,
         saved: (() => { try { return !!localStorage.getItem(STORAGE_KEY); } catch (_) { return false; } })()
@@ -5256,7 +5480,8 @@
           hostTimeMs: Date.now(),
           strokes: state.strokes.map(cloneStrokeForNet),
           loopBars: state.loopBars,
-          drums: state.drums,
+          drums: drumPatternAt(0),
+          drumBars: drumPatternList(),
           peers: Array.from(state.remoteCursors.values())
         });
       }
@@ -5663,6 +5888,8 @@
       const tlLanes = document.getElementById('tlLanes');
       const tlInspector = document.getElementById('tlInspector');
       const tlDrums = document.getElementById('tlDrums');
+      const tlDrumBars = document.getElementById('tlDrumBars');
+      const tlRecBtn = document.getElementById('tlRecBtn');
       const tlMetroBtn = document.getElementById('tlMetroBtn');
 
       const DRUM_STEPS = 16;
@@ -5800,6 +6027,8 @@
         state.cycleStartMs = (Date.now() + state.clockOffsetMs) - phase * getCycleDurationMs(state.bpm);
         lastDrumStep = -1;
         lastBeatIndex = -1;
+        ensureDrumBars();
+        renderDrums();
         renderTimeline();
         updateTimelineChrome();
         scheduleSave();
@@ -5829,15 +6058,51 @@
       }
 
       /* --- Drum clock ---------------------------------------- */
+      function emptyDrums() {
+        return { kick: [], snare: [], hat: [], clap: [] };
+      }
+
+      function applyDrumBars(source) {
+        state.drumBars = normalizeDrumBars(source.drumBars || [source.drums]);
+        state.drumEditBar = 0;
+        ensureDrumBars();
+        renderDrums();
+      }
+
+      function normalizeDrumBars(input) {
+        const list = Array.isArray(input) ? input : [input];
+        const clean = list.slice(0, 4).map((p) => normalizeDrums(p));
+        return clean.length ? clean : [emptyDrums()];
+      }
+
+      function ensureDrumBars() {
+        while (state.drumBars.length < state.loopBars) state.drumBars.push(emptyDrums());
+        if (state.drumBars.length > 4) state.drumBars.length = 4;
+        if (state.drumEditBar >= state.drumBars.length) state.drumEditBar = state.drumBars.length - 1;
+      }
+
+      function drumPatternAt(bar) {
+        ensureDrumBars();
+        const idx = Math.max(0, Math.min(state.drumBars.length - 1, bar | 0));
+        return state.drumBars[idx] || state.drumBars[0];
+      }
+
+      function drumPatternList() {
+        ensureDrumBars();
+        return state.drumBars.map((p) => normalizeDrums(p));
+      }
+
       function checkDrumSteps(prevX, currX) {
         if (!state.playing) return;
         const total = DRUM_STEPS * state.loopBars;
         const step = Math.floor(currX * total) % total;
         if (step === lastDrumStep) return;
         lastDrumStep = step;
+        const bar = Math.floor(step / DRUM_STEPS);
         const localStep = step % DRUM_STEPS;
+        const pattern = drumPatternAt(bar);
         DRUM_VOICES.forEach((v) => {
-          const list = state.drums[v.key];
+          const list = pattern[v.key];
           if (list && list.includes(localStep)) triggerDrum(v.key);
         });
       }
@@ -5853,7 +6118,7 @@
 
       /* --- Drums UI ------------------------------------------ */
       function normalizeDrums(input) {
-        const clean = { kick: [], snare: [], hat: [], clap: [] };
+        const clean = emptyDrums();
         DRUM_VOICES.forEach((v) => {
           const list = Array.isArray(input && input[v.key]) ? input[v.key] : [];
           const safe = list.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < DRUM_STEPS);
@@ -5864,8 +6129,7 @@
 
       function toggleDrumStep(voice, step) {
         initAudioEngine();
-        const list = state.drums[voice];
-        if (!Array.isArray(list)) return;
+        const list = drumPatternAt(state.drumEditBar)[voice];
         const at = list.indexOf(step);
         if (at >= 0) list.splice(at, 1);
         else {
@@ -5874,27 +6138,45 @@
           triggerDrum(voice);
         }
         renderDrums();
-        broadcastNet({ type: 'drum_pattern', drums: state.drums });
+        broadcastNet({ type: 'drum_pattern', drums: drumPatternAt(0), bars: drumPatternList() });
         scheduleSave();
       }
 
       function applyDrumPreset(name) {
         initAudioEngine();
         if (name === 'clear') {
-          state.drums = { kick: [], snare: [], hat: [], clap: [] };
+          state.drumBars[state.drumEditBar] = emptyDrums();
         } else if (DRUM_PRESETS[name]) {
-          state.drums = JSON.parse(JSON.stringify(DRUM_PRESETS[name]));
+          state.drumBars[state.drumEditBar] = normalizeDrums(DRUM_PRESETS[name]);
         } else {
           return;
         }
         renderDrums();
-        broadcastNet({ type: 'drum_pattern', drums: state.drums });
+        broadcastNet({ type: 'drum_pattern', drums: drumPatternAt(0), bars: drumPatternList() });
         scheduleSave();
         showToast(name === 'clear' ? 'Drums cleared' : 'Drum pattern: ' + name, 'info', 1800);
       }
 
       function renderDrums() {
+        if (!timelineDrawer.classList.contains('open')) return;
+        ensureDrumBars();
         tlDrums.innerHTML = '';
+        tlDrumBars.innerHTML = '';
+        if (state.loopBars > 1) {
+          for (let b = 0; b < state.loopBars; b++) {
+            const tab = document.createElement('button');
+            tab.type = 'button';
+            tab.className = 'chip-btn' + (b === state.drumEditBar ? ' active' : '');
+            tab.textContent = 'Bar ' + (b + 1);
+            tab.title = 'Edit the drum pattern for bar ' + (b + 1);
+            tab.addEventListener('click', () => {
+              state.drumEditBar = b;
+              renderDrums();
+            });
+            tlDrumBars.appendChild(tab);
+          }
+        }
+        const pattern = drumPatternAt(state.drumEditBar);
         DRUM_VOICES.forEach((v) => {
           const row = document.createElement('div');
           row.className = 'tl-drum-row';
@@ -5909,7 +6191,7 @@
           for (let i = 0; i < DRUM_STEPS; i++) {
             const cell = document.createElement('button');
             cell.type = 'button';
-            const on = state.drums[v.key].includes(i);
+            const on = pattern[v.key].includes(i);
             cell.className = 'tl-step' + (on ? ' on' : '') + (i % 4 === 0 ? ' beat' : '');
             cell.dataset.step = i;
             cell.dataset.voice = v.key;
@@ -6156,6 +6438,78 @@
         window.addEventListener('pointerup', up, { once: true });
       }
 
+      /* --- Record and share the session --------------------- */
+      function toggleRecording() {
+        if (mediaRecorder) { stopRecording(); return; }
+        startRecording();
+      }
+
+      function startRecording() {
+        if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+          showToast('This browser cannot record. Try Chrome or Edge.', 'warn', 3400);
+          return;
+        }
+        initAudioEngine();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        try {
+          const stream = canvas.captureStream(30);
+          if (recDest) recDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+          const types = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+          const mime = types.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+          mediaRecorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 3500000 } : undefined);
+          recChunks = [];
+          mediaRecorder.addEventListener('dataavailable', (e) => {
+            if (e.data && e.data.size) recChunks.push(e.data);
+          });
+          mediaRecorder.addEventListener('stop', finishRecording);
+          mediaRecorder.start(500);
+          tlRecBtn.classList.add('recording');
+          tlRecBtn.innerHTML = '<span class="tl-rec-dot"></span>Stop';
+          tlRecBtn.setAttribute('aria-pressed', 'true');
+          showToast('Recording. Press Stop to save the file.', 'info', 2600);
+        } catch (err) {
+          mediaRecorder = null;
+          showToast('Recording did not start: ' + ((err && err.message) || err), 'error', 3600);
+        }
+      }
+
+      function stopRecording() {
+        if (!mediaRecorder) return;
+        try { mediaRecorder.stop(); } catch (_) { finishRecording(); }
+      }
+
+      async function finishRecording() {
+        if (!mediaRecorder) return;
+        const type = mediaRecorder.mimeType || 'video/webm';
+        const blob = new Blob(recChunks, { type });
+        recChunks = [];
+        mediaRecorder = null;
+        tlRecBtn.classList.remove('recording');
+        tlRecBtn.textContent = 'Rec';
+        tlRecBtn.setAttribute('aria-pressed', 'false');
+        if (!blob.size) {
+          showToast('The recording was empty.', 'warn', 2600);
+          return;
+        }
+        const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+        const fileName = 'airwave-' + stamp + '.webm';
+        const file = new File([blob], fileName, { type: blob.type });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: 'AirWave session' });
+            showToast('Recording shared.', 'success', 2600);
+            return;
+          } catch (_) {}
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        showToast('Recording saved: ' + fileName, 'success', 3400);
+      }
+
       /* --- Drawer ------------------------------------------- */
       function toggleTimeline(force) {
         const next = force === undefined ? !timelineDrawer.classList.contains('open') : !!force;
@@ -6163,7 +6517,7 @@
         timelineToggleBtn.classList.toggle('active-mouse', next);
         timelineToggleBtn.setAttribute('aria-pressed', String(next));
         if (next) {
-          if (typeof toggleMixer === 'function') toggleMixer(false);
+          toggleMixer(false);
           renderTimeline();
           renderDrums();
           renderInspector();
@@ -6176,8 +6530,12 @@
       }
 
       timelineToggleBtn.addEventListener('click', () => { initAudioEngine(); toggleTimeline(); });
+      toolDrawBtn.addEventListener('click', () => setTool('draw'));
+      toolSelectBtn.addEventListener('click', () => setTool('select'));
+      toolEraseBtn.addEventListener('click', () => setTool('erase'));
       tlCloseBtn.addEventListener('click', () => toggleTimeline(false));
       tlPlayBtn.addEventListener('click', () => togglePlayback());
+      tlRecBtn.addEventListener('click', () => { initAudioEngine(); toggleRecording(); });
       tlMetroBtn.addEventListener('click', () => {
         initAudioEngine();
         state.metro = !state.metro;
@@ -6240,7 +6598,11 @@
         check('first loop guide can be skipped', typeof skipGuide === 'function');
         check('guide has three steps', document.querySelectorAll('#guideCard [data-step]').length === 3);
         check('timeline drawer present', !!document.getElementById('timelineDrawer'));
-        check('four drum voices exist', ['kick', 'snare', 'hat', 'clap'].every((k) => Array.isArray(state.drums[k])));
+        check('four drum voices exist', ['kick', 'snare', 'hat', 'clap'].every((k) => Array.isArray(drumPatternAt(0)[k])));
+        check('every bar has a drum pattern', state.drumBars.length >= state.loopBars);
+        check('pan and send exist on every channel', Object.values(state.mixer.channels).every((ch) => typeof ch.pan === 'number' && typeof ch.send === 'number'));
+        check('three canvas tools exist', ['draw', 'select', 'erase'].every((t) => !!document.getElementById('tool' + t.charAt(0).toUpperCase() + t.slice(1) + 'Btn')));
+        check('record control present', !!document.getElementById('tlRecBtn'));
         check('loop is one, two or four bars', [1, 2, 4].includes(state.loopBars));
         check('snap divides the loop', snappedX(0.33) <= 1);
         return out;
